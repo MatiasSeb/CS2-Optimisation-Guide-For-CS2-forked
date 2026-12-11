@@ -1,0 +1,23 @@
+name: Propuesta de tweak o mejora
+description: Un ajuste nuevo, un cambio a uno existente o una mejora del kit
+labels: [propuesta]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: Que propones
+    validations:
+      required: true
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Medicion
+      description: Si promete rendimiento, FPS medio, 1% low y 0.1% low antes y despues (3+ corridas de CapFrameX) y tu hardware.
+  - type: dropdown
+    id: faceit
+    attributes:
+      label: Compatible con FACEIT Ready
+      description: No apaga HVCI, Secure Boot, TPM, SVM/IOMMU ni Windows Update.
+      options: ["Si", "No", "No se"]
+    validations:
+      required: true

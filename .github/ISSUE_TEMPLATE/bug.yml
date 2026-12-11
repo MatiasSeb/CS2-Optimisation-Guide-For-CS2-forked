@@ -1,0 +1,30 @@
+name: Reporte de bug
+description: Algo no funciona o un tweak no hizo lo que dice
+labels: [bug]
+body:
+  - type: textarea
+    id: que
+    attributes:
+      label: Que paso
+      description: Que hiciste, que esperabas y que paso.
+    validations:
+      required: true
+  - type: textarea
+    id: list
+    attributes:
+      label: Salida de -List
+      description: Corre `.\CS2-Tuning-Kit.ps1 -List` y pega el resultado (incluye tu perfil de hardware).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Del dia, en %LOCALAPPDATA%\CS2TuningKit\logs\ (boton "Abrir logs").
+      render: text
+  - type: input
+    id: windows
+    attributes:
+      label: Version de Windows
+      placeholder: Windows 11 24H2 build 26100

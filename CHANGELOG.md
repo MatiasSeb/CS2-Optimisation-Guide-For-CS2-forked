@@ -16,6 +16,7 @@
 - `tools/Measure-Benchmarks.ps1` y `docs/RESULTS.md` con las conclusiones de los 299 benchmarks.
 - El acceso directo "CS2 sin Core 0" pasa a recomendado (fue el tweak de Windows con mas efecto: 1% low +7%).
 - Pruebas automaticas (`tests/SelfTest.ps1`) y CI en GitHub Actions.
+- README con captura, preguntas frecuentes, ROADMAP, CONTRIBUTING y plantillas de issues y PR.
 
 ### Corregido
 - "Exportar config de CS2" y "Crear acceso directo de partida" no mostraban su resultado en el log.

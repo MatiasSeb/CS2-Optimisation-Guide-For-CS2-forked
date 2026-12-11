@@ -1,58 +1,114 @@
 # CS2 Tuning Kit
 
-Herramienta para Windows que deja un PC listo para jugar **Counter-Strike 2 competitivo con
-FACEIT**: aplica los ajustes de Windows que tienen sentido, se adapta al hardware que detecta,
-respalda cada valor que cambia y te explica la BIOS, la GPU y la configuracion del juego.
+[![CI](https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/actions/workflows/ci.yml/badge.svg)](https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/actions/workflows/ci.yml)
+![Version](https://img.shields.io/badge/version-8.0.0-4C8DFF)
+![PowerShell](https://img.shields.io/badge/Windows%20PowerShell-5.1-5391FE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Las decisiones salen de **299 capturas de CapFrameX** en 70 configuraciones distintas
-(carpeta [`benchmarks/`](benchmarks), resumen en [`docs/RESULTS.md`](docs/RESULTS.md)).
+Deja un PC con Windows listo para jugar **Counter-Strike 2 competitivo en FACEIT**. Aplica solo
+los ajustes que tienen respaldo en mediciones, se adapta al hardware que detecta, guarda cada
+valor que cambia para poder deshacerlo y te guia por la BIOS, la GPU y la configuracion del juego.
+
+![Ventana principal del CS2 Tuning Kit](docs/img/ventana.png)
+
+- [Por que existe](#por-que-existe)
+- [Perfil FACEIT Ready](#perfil-faceit-ready)
+- [Uso](#uso)
+- [Se adapta a tu hardware](#se-adapta-a-tu-hardware)
+- [Respaldo y restauracion](#respaldo-y-restauracion)
+- [Tweaks](#tweaks)
+- [Que muestran los benchmarks](#que-muestran-los-benchmarks)
+- [Preguntas frecuentes](#preguntas-frecuentes)
+- [Estructura y desarrollo](#estructura-y-desarrollo)
+- [Roadmap](ROADMAP.md)
+
+## Por que existe
+
+Este repo empezo como un fork de
+[cs2kitchen/CS2-Optimisation-Guide-For-CS2](https://github.com/cs2kitchen/CS2-Optimisation-Guide-For-CS2):
+**299 capturas de CapFrameX en 70 configuraciones** de BIOS y Windows, medidas en un Ryzen 7
+9800X3D con RTX 5070 Ti. No es una guia, es un log de pruebas de una sola persona.
+
+El hardware era parecido al mio (7800X3D + 5070 Ti), asi que en vez de repetir las pruebas las
+use para decidir que ajustes valen la pena, y arme una herramienta que los aplica de forma
+reversible. La version 8 la generaliza: el kit detecta tu equipo y ajusta lo que recomienda,
+porque lo que sirve en un X3D de un CCD no es lo mismo que en uno de dos, en un Intel hibrido o
+en un portatil.
+
+Las capturas originales estan en [`benchmarks/`](benchmarks) y el resumen en
+[`docs/RESULTS.md`](docs/RESULTS.md).
 
 ## Perfil FACEIT Ready
 
-FACEIT Anti-cheat pide Secure Boot, TPM 2.0, HVCI (integridad de memoria), SVM/IOMMU y Windows
-al dia. En los benchmarks, volver a encender esas protecciones costo ~9% de FPS medio pero solo
-~2% de 1% low. El kit **nunca** apaga ninguna de ellas, y te avisa si alguna falta.
+FACEIT Anti-cheat pide **Secure Boot, TPM 2.0, HVCI (integridad de memoria), SVM/IOMMU y
+Windows al dia**. El kit nunca apaga ninguna de esas cosas y te avisa si alguna falta (pestana
+*FACEIT y Windows Update*).
 
-La unica excepcion es Windows Defender, que tiene su propia pestana con una escalera de opciones
-(exclusiones, nube, acceso directo que lo apaga solo mientras juegas, apagado total). Nada de eso
+En los benchmarks, volver a encender esas protecciones costo cerca de **9% de FPS medio pero
+solo 2% de 1% low**, que es lo que se siente en partida. Es el precio de jugar FACEIT, y el kit
+no intenta esquivarlo.
+
+La unica excepcion es Windows Defender, que tiene su propia pestana con una escalera de
+opciones de menos a mas riesgo: exclusiones para CS2 y Steam, nube al minimo, un acceso directo
+que lo apaga solo mientras juegas y lo vuelve a encender al cerrar, y apagado total. Nada de eso
 se aplica solo.
 
 ## Uso
 
-1. Descarga el repo (Code > Download ZIP) y descomprimelo.
+1. Descarga el repo (**Code > Download ZIP**) y descomprimelo.
 2. Doble clic en **`Ejecutar.cmd`** y acepta el aviso de administrador.
-3. Pulsa **Detectar estado**, despues **Marcar recomendados**, revisa la lista y pulsa **Aplicar activados**.
+3. **Punto de restauracion** (opcional, recomendado la primera vez).
+4. **Detectar estado** > **Marcar recomendados** > revisa la lista > **Aplicar activados**.
+5. Reinicia si aplicaste HAGS, hibernacion o servicios.
 
-Antes de aplicar nada puedes crear un punto de restauracion con el boton del mismo nombre.
-
-Requiere Windows 10/11 y **Windows PowerShell 5.1** (el que viene con Windows, no PowerShell 7).
+Requiere Windows 10 u 11 y **Windows PowerShell 5.1**, el que trae Windows (no PowerShell 7).
+No instala nada ni necesita conexion a internet.
 
 ### Linea de comandos
 
 ```powershell
 .\CS2-Tuning-Kit.ps1 -List                     # estado de cada tweak y si se recomienda para tu equipo
 .\CS2-Tuning-Kit.ps1 -Apply recommended        # aplica los recomendados para tu hardware
-.\CS2-Tuning-Kit.ps1 -Apply mouse,usbsus       # aplica tweaks sueltos (Ids de -List)
+.\CS2-Tuning-Kit.ps1 -Apply mouse,usbsus       # tweaks sueltos (Ids de -List)
 .\CS2-Tuning-Kit.ps1 -Revert hags              # vuelve a tu valor original
 .\CS2-Tuning-Kit.ps1 -RestoreAll               # deshace todo lo que cambio el kit
 ```
 
-Aplicar y revertir necesitan una consola abierta como administrador. El codigo de salida es la
-cantidad de errores (0 = todo bien).
+`-Apply`, `-Revert` y `-RestoreAll` necesitan una consola abierta como administrador. El codigo
+de salida es la cantidad de errores (0 = todo bien), asi que sirve en scripts.
+
+### Que hay en cada pestana
+
+| Pestana | Para que |
+|---|---|
+| Windows | Los tweaks: estado detectado, aplicar, revertir, restaurar todo |
+| FACEIT y Windows Update | Secure Boot, TPM, HVCI, SVM/IOMMU, Defender, parches y reinicios pendientes |
+| Estado del PC | CPU, placa, BIOS, GPUs y salida de video, RAM (con aviso de EXPO/XMP), discos, plan de energia |
+| Defender y juego | La escalera de Defender y el estado de Tamper Protection |
+| Steam y CS2 | Rutas, cuentas, opciones de lanzamiento analizadas, respaldo de tu config |
+| Opciones de lanzamiento, Settings, Audio/mouse/red | Que sirve y que es herencia de CS:GO |
+| GPU, BIOS, Checklist BIOS | Guias filtradas por tu hardware y un checklist que se guarda |
+| Estabilidad, Como medir | OCCT, TestMem5, CoreCycler y como medir con CapFrameX |
+| Lo que NO conviene, Fuentes | Lo que el repo probo y no deberias copiar, y de donde sale cada dato |
 
 ## Se adapta a tu hardware
 
-Al abrir, el kit detecta CPU, GPU, RAM, monitor y tipo de equipo, y con eso:
+Al abrir, el kit arma un perfil de tu equipo (se ve en el log y en `-List`):
+
+```
+Hardware detectado: AMD Ryzen 7 7800X3D | NVIDIA GeForce RTX 5070 Ti | 144 Hz | amd, x3d, zen4, 1ccd, smt, nvidia, ddr5, expo, desktop
+```
 
 | Que detecta | Que cambia |
 |---|---|
-| Topologia del CPU | La mascara del acceso directo "CS2 sin Core 0": todos los hilos menos el core 0; en **X3D de dos CCD** solo el CCD con V-Cache; en **Intel hibrido** solo los P-cores |
+| Topologia del CPU | La mascara del acceso directo "CS2 sin Core 0": todos los hilos menos el core 0; en **X3D de dos CCD** solo el CCD con V-Cache; en **Intel hibrido** solo los P-cores; sin SMT se quita un solo hilo |
 | Frecuencia del monitor | `-refresh` y el cap de FPS para G-Sync/FreeSync (Hz - 3) |
-| RAM a velocidad JEDEC | Aviso de que EXPO/XMP no esta activo |
+| RAM a velocidad JEDEC | Aviso de que EXPO/XMP no esta activo, que es el ajuste de BIOS con mas efecto en 1% low |
 | Portatil | No recomienda plan Maximo rendimiento, apagar hibernacion ni la suspension USB |
 | Disco mecanico | No recomienda apagar SysMain |
 | Impresora local | No recomienda apagar el Spooler |
-| AMD o Intel, Zen 3/4/5, X3D, GPU NVIDIA/AMD/Intel | Las guias y el checklist de BIOS muestran solo lo que aplica a tu equipo (EXPO o XMP, SVM o VT-x, PBO o undervolt por offset, panel de NVIDIA o Adrenalin...) |
+| Sin GPU dedicada | No recomienda HAGS |
+| AMD o Intel, Zen 3/4/5, X3D, NVIDIA/AMD/Intel Arc, DDR4/DDR5 | Las guias y el checklist de BIOS muestran solo lo que aplica: EXPO o XMP, SVM o VT-x, PBO o undervolt por offset, panel de NVIDIA o Adrenalin |
 
 Un tweak que no encaja con tu equipo se muestra con el motivo y queda fuera de "recomendados",
 pero lo puedes aplicar igual.
@@ -60,20 +116,20 @@ pero lo puedes aplicar igual.
 ## Respaldo y restauracion
 
 Antes de escribir cualquier valor (registro, servicios, plan de energia, `fsutil`, Defender) el
-kit guarda el valor que habia en `%LOCALAPPDATA%\CS2TuningKit\backup.json`. Por eso:
+kit guarda el que habia en `%LOCALAPPDATA%\CS2TuningKit\backup.json`.
 
-- **Revertir** vuelve a *tu* valor, no al default de Windows. Si aplicas dos veces, se conserva el original.
-- **Restaurar todo** deshace todo en orden inverso.
+- **Revertir activados** vuelve a *tu* valor, no al default de Windows. Si aplicas dos veces, se conserva el original.
+- **Restaurar todo** (o `-RestoreAll`) deshace todo, lo ultimo primero.
 - Si algo no se puede restaurar, queda en el respaldo para reintentar; nunca se pierde.
-- Si un tweak no tiene respaldo (lo aplico otra herramienta o una version anterior), revertir usa el default de Windows y el log lo dice.
+- Si un tweak no tiene respaldo (lo aplico otra herramienta o la v7), revertir usa el default de Windows y el log lo dice.
 
-Todo lo que hace queda en `%LOCALAPPDATA%\CS2TuningKit\logs\` (boton **Abrir logs**).
+Todo queda registrado en `%LOCALAPPDATA%\CS2TuningKit\logs\` (boton **Abrir logs**).
 
 ## Tweaks
 
 | Id | Ajuste | Impacto | Recomendado |
 |---|---|---|---|
-| `affin` | Acceso directo que lanza CS2 sin el core 0 | Alto: 1% low +7% en los benchmarks | si |
+| `affin` | Acceso directo que lanza CS2 sin el core 0 | **Alto**: 1% low +7% en los benchmarks | si |
 | `mouse` | Sin aceleracion del mouse | Alto (consistencia de aim) | si |
 | `usbsus` | Sin suspension selectiva USB | Alto (micro-cortes de mouse) | si, salvo portatil |
 | `power` | Plan Maximo rendimiento | Medio | si, salvo portatil |
@@ -88,23 +144,64 @@ Todo lo que hace queda en `%LOCALAPPDATA%\CS2TuningKit\logs\` (boton **Abrir log
 | `netthr` | Sin throttling de red multimedia | Bajo | |
 | `prio` | Win32PrioritySeparation 0x26 | Bajo, discutido | |
 | `hiber` | Sin hibernacion ni Fast Startup | Bajo | |
-| `sysmain` | Sin SysMain | Bajo | |
+| `sysmain` | Sin SysMain | Bajo | salvo HDD |
 | `ntfs` | NTFS sin last access ni nombres 8.3 | Bajo | |
 | `telem` | Sin telemetria (DiagTrack) | Privacidad | |
 | `wer` | Sin Windows Error Reporting | Marginal | |
 | `spool` | Sin cola de impresion | Marginal | |
 | `visual` | Efectos visuales al minimo | Nulo en CS2 | |
 
-## Estructura
+## Que muestran los benchmarks
+
+Resumen completo en [`docs/RESULTS.md`](docs/RESULTS.md). Lo que decidio como funciona el kit:
+
+- **Los tweaks de Windows casi no mueven los numeros.** Game Mode, plan de energia, pantalla
+  completa exclusiva, driver de chipset y la utilidad de Chris Titus quedaron dentro del ruido
+  entre corridas (alrededor de 1%).
+- **La excepcion es donde corre el juego.** Sacar el core 0 subio el 1% low ~7%, y volver a
+  ponerlo en otra configuracion lo bajo ~6%. Por eso el acceso directo con afinidad es el unico
+  tweak de impacto alto, y su mascara depende de tu CPU.
+- **La memoria importa.** EXPO mas ajuste de timings subio el 1% low ~4%.
+- **BCLK sobre 100 no vale.** De +1% a -3% segun la prueba, con riesgo para los NVMe en placas sin
+  generador de reloj externo.
+- **FACEIT cuesta ~2% de 1% low.** Se acepta.
+
+Recuerda que los numeros son de otro equipo: usalos como direccion y mide el tuyo con CapFrameX
+(pestana *Como medir*).
+
+## Preguntas frecuentes
+
+**Me pueden banear por usar esto?**
+No toca el juego ni su memoria: cambia configuracion de Windows, crea accesos directos y lee
+archivos de Steam. Nada de eso lo detecta VAC ni FACEIT como trampa, y el perfil esta pensado
+justamente para no romper los requisitos de FACEIT.
+
+**Windows dice que el script no esta firmado o no lo deja ejecutar.**
+Usa `Ejecutar.cmd`, que lo abre con `-ExecutionPolicy Bypass` solo para ese proceso. No cambia la
+politica de tu sistema.
+
+**Apague Defender desde el kit y sigue encendido.**
+Tamper Protection lo impide en silencio. Hay que apagarla a mano en Seguridad de Windows; el kit
+no lo hace a proposito. La pestana Defender te dice si esta activa.
+
+**Revertir no dejo las cosas como estaban.**
+Si el tweak lo aplico la v7 u otra herramienta, no hay respaldo y se usa el default de Windows.
+Revisa el log; si fue otra cosa, abre un issue con el log adjunto.
+
+**Mi monitor es de 240/300 Hz y el kit dice 144.**
+El kit muestra lo que Windows tiene configurado. Subelo en Configuracion > Pantalla >
+Configuracion avanzada de pantalla, y revisa que el cable sea DisplayPort.
+
+## Estructura y desarrollo
 
 ```
 CS2-Tuning-Kit.ps1        entrada: interfaz o linea de comandos
 Ejecutar.cmd              doble clic
 src/
-  CS2TuningKit.psd1/.psm1 modulo
+  CS2TuningKit.psd1/.psm1 modulo (version)
   lib/Core.ps1            rutas, log, respaldo de valores originales, Steam/CS2
   lib/Hardware.ps1        perfil de hardware, mascara de afinidad, etiquetas
-  lib/Tweaks.ps1          cada tweak (aplicar/detectar) y el catalogo
+  lib/Tweaks.ps1          cada tweak (aplicar/detectar), catalogo y reglas de hardware
   lib/Diagnostics.ps1     FACEIT, Windows Update, Defender, CS2, equipo
   ui/MainWindow.xaml      interfaz WPF
   ui/Gui.ps1              eventos de la interfaz
@@ -113,10 +210,8 @@ src/
 tests/SelfTest.ps1        pruebas (no tocan el sistema)
 tools/Measure-Benchmarks.ps1
 benchmarks/               capturas CapFrameX originales
-docs/RESULTS.md           resumen de los benchmarks
+docs/                     resultados e imagenes
 ```
-
-## Desarrollo
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\tests\SelfTest.ps1
@@ -126,21 +221,19 @@ Las pruebas cubren la deteccion de hardware con CPUs de ejemplo, las mascaras de
 respaldo y la restauracion (sobre una clave de prueba en HKCU), los datos de las guias y que la
 ventana completa se construya. GitHub Actions las corre en cada push junto con PSScriptAnalyzer.
 
-Para agregar un tweak: escribe `Invoke-X` (usando `Set-RegValue`/`Remove-RegValue` o un
-`Backup-*` para que se respalde) y `Test-X` en `src/lib/Tweaks.ps1`, agregalo a
-`$script:Tweaks` y, si depende del hardware, una regla en `$script:TweakFit`.
+Para aportar, lee [CONTRIBUTING.md](CONTRIBUTING.md). Lo que viene esta en [ROADMAP.md](ROADMAP.md)
+y los cambios en [CHANGELOG.md](CHANGELOG.md).
 
 ## Creditos
 
 - Benchmarks: [cs2kitchen/CS2-Optimisation-Guide-For-CS2](https://github.com/cs2kitchen/CS2-Optimisation-Guide-For-CS2).
-- Varias ideas de tweaks: [WinUtil de Chris Titus Tech](https://github.com/ChrisTitusTech/winutil) (el kit no lo ejecuta, solo copia el comando).
+- Varias ideas de tweaks: [WinUtil de Chris Titus Tech](https://github.com/ChrisTitusTech/winutil). El kit no lo ejecuta, solo copia el comando.
+- Herramientas que recomiendan las guias: CapFrameX, OCCT, TestMem5, y-cruncher, CoreCycler, HWiNFO.
 
-## Aviso
+## Licencia y aviso
 
-Cambia configuracion del sistema. Todo es reversible desde el propio kit, pero usalo bajo tu
-responsabilidad y mide antes y despues con CapFrameX: lo que funciona en un equipo no siempre
-funciona en otro.
+MIT para el kit (ver [LICENSE](LICENSE)). Las capturas de `benchmarks/` son del repo original
+de cs2kitchen.
 
-## Licencia
-
-MIT para el kit (ver [LICENSE](LICENSE)). Las capturas de `benchmarks/` son del repo original de cs2kitchen.
+El kit cambia configuracion del sistema. Todo es reversible desde el propio kit, pero usalo bajo
+tu responsabilidad y mide antes y despues: lo que funciona en un equipo no siempre funciona en otro.
