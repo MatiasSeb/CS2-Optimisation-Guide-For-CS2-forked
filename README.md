@@ -55,8 +55,10 @@ se aplica solo.
 
 ## Uso
 
-1. Descarga el repo (**Code > Download ZIP**) y descomprimelo.
-2. Doble clic en **`Ejecutar.cmd`** y acepta el aviso de administrador.
+1. Descarga **`CS2-Tuning-Kit-vX.Y.Z.zip`** de la [ultima release](https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/releases/latest)
+   (pesa menos de 1 MB; no bajes el repo entero, que trae 3 GB de capturas).
+2. Descomprimelo y haz doble clic en **`Ejecutar.cmd`**. Acepta el aviso de administrador.
+   Si Windows muestra "Windows protegio tu PC", pulsa *Mas informacion* > *Ejecutar de todas formas*.
 3. **Punto de restauracion** (opcional, recomendado la primera vez).
 4. **Detectar estado** > **Marcar recomendados** > revisa la lista > **Aplicar activados**.
 5. Reinicia si aplicaste HAGS, hibernacion o servicios.
@@ -209,13 +211,19 @@ src/
   data/bios-checklist.psd1
 tests/SelfTest.ps1        pruebas (no tocan el sistema)
 tools/Measure-Benchmarks.ps1
+tools/Build-Release.ps1   ZIP de distribucion y notas de la release
 benchmarks/               capturas CapFrameX originales
 docs/                     resultados e imagenes
 ```
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\tests\SelfTest.ps1
+powershell -ExecutionPolicy Bypass -File .\tests\SelfTest.ps1   # pruebas
+powershell -ExecutionPolicy Bypass -File .\tools\Build-Release.ps1   # ZIP de distribucion en dist\
 ```
+
+Para publicar una version: sube `ModuleVersion` en `src\CS2TuningKit.psd1`, agrega su seccion en
+`CHANGELOG.md` y empuja un tag `vX.Y.Z`. GitHub Actions corre las pruebas, arma el ZIP y crea la
+release con las notas del changelog.
 
 Las pruebas cubren la deteccion de hardware con CPUs de ejemplo, las mascaras de afinidad, el
 respaldo y la restauracion (sobre una clave de prueba en HKCU), los datos de las guias y que la

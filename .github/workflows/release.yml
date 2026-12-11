@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src
+            tests
+            tools
+            docs
+            CS2-Tuning-Kit.ps1
+            Ejecutar.cmd
+            README.md
+            LICENSE
+            CHANGELOG.md
+          sparse-checkout-cone-mode: false
+
+      - name: Pruebas
+        shell: powershell
+        run: .\tests\SelfTest.ps1
+
+      - name: Armar ZIP
+        shell: powershell
+        run: .\tools\Build-Release.ps1
+
+      - name: Publicar release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          body_path: dist/release-notes.md

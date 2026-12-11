@@ -5,8 +5,11 @@ los benchmarks. Propuestas nuevas: abre un issue con la plantilla "Propuesta de 
 
 ## v8.1: pulir lo que ya existe
 
-- [ ] **Releases en GitHub**: un ZIP con solo el kit (sin los 3 GB de `benchmarks/`) generado por CI
-      en cada tag, para que descargarlo no implique bajar todas las capturas.
+- [x] **Releases en GitHub**: un ZIP con solo el kit (sin los 3 GB de `benchmarks/`) generado por CI
+      en cada tag.
+- [ ] **Instalador opcional**: acceso directo en el escritorio y en el menu Inicio con icono propio,
+      y desinstalacion que ofrece "Restaurar todo" antes de borrar.
+- [ ] **Firma de codigo** de los scripts, para que Windows SmartScreen no lo marque como desconocido.
 - [ ] **Frecuencia del monitor exacta**: leerla con la API de pantallas de Windows en vez de WMI,
       que trunca los Hz y no distingue cual monitor es el principal.
 - [ ] **Pestana "Tu equipo"** en la interfaz: el perfil detectado y que cambia por cada etiqueta,
