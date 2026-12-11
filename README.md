@@ -140,3 +140,7 @@ Para agregar un tweak: escribe `Invoke-X` (usando `Set-RegValue`/`Remove-RegValu
 Cambia configuracion del sistema. Todo es reversible desde el propio kit, pero usalo bajo tu
 responsabilidad y mide antes y despues con CapFrameX: lo que funciona en un equipo no siempre
 funciona en otro.
+
+## Licencia
+
+MIT para el kit (ver [LICENSE](LICENSE)). Las capturas de `benchmarks/` son del repo original de cs2kitchen.
