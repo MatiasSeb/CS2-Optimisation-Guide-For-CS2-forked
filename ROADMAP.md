@@ -9,6 +9,7 @@ los benchmarks. Propuestas nuevas: abre un issue con la plantilla "Propuesta de 
       en cada tag.
 - [ ] **Instalador opcional**: acceso directo en el escritorio y en el menu Inicio con icono propio,
       y desinstalacion que ofrece "Restaurar todo" antes de borrar.
+- [x] **Hash SHA256** del ZIP en cada release, para comprobar la descarga.
 - [ ] **Firma de codigo** de los scripts, para que Windows SmartScreen no lo marque como desconocido.
 - [ ] **Frecuencia del monitor exacta**: leerla con la API de pantallas de Windows en vez de WMI,
       que trunca los Hz y no distingue cual monitor es el principal.
@@ -17,7 +18,7 @@ los benchmarks. Propuestas nuevas: abre un issue con la plantilla "Propuesta de 
 - [ ] **Vista previa antes de aplicar** (`-WhatIf` y un dialogo en la UI): que valores se van a
       escribir y cuales hay hoy.
 - [ ] Nombres de pestanas que dependen del hardware ("GPU / NVIDIA" solo con NVIDIA).
-- [ ] Respaldar tambien el inicio retrasado de los servicios (hoy vuelve como Automatico).
+- [x] Respaldar tambien el inicio retrasado de los servicios (antes volvia como Automatico).
 
 ## v9: medir en vez de suponer
 

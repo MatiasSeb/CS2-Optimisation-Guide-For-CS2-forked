@@ -1,5 +1,26 @@
 # Changelog
 
+## Sin publicar
+
+### Seguridad
+- El acceso directo "Jugar CS2 (sin Defender)" corre como administrador un script que estaba en
+  `%LOCALAPPDATA%`, donde cualquier programa del usuario podia editarlo. Ahora el script vive en
+  `%ProgramData%\CS2TuningKit`, que solo pueden escribir Administradores y SYSTEM. La pestana
+  Defender avisa si tu acceso directo es de la v8.0 para que lo vuelvas a crear.
+
+### Corregido
+- Aplicar el plan Maximo rendimiento creaba una copia nueva del plan cada vez.
+- Si `powercfg`, `fsutil` o un servicio fallaban, el tweak quedaba como aplicado sin aviso. Ahora
+  el error sale en el log y en el resumen.
+- Revertir un servicio que estaba en "Automatico (inicio retrasado)" lo dejaba en Automatico.
+- "Restaurar todo" no borraba el acceso directo "CS2 sin Core 0".
+- Un servicio que no existe en tu Windows (por ejemplo DiagTrack en LTSC) ya no da error al aplicar.
+
+### Nuevo
+- Aplicar y Revertir muestran la lista de cambios y piden confirmacion; al final dicen cuantos
+  salieron bien y cuales fallaron.
+- La release trae el SHA256 del ZIP (`SHA256SUMS.txt` y en las notas).
+
 ## 8.0.0
 
 ### Nuevo
