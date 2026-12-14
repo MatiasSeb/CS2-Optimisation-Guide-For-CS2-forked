@@ -78,6 +78,49 @@ try {
     Remove-Item "$tmp*" -Force -ErrorAction SilentlyContinue
 }
 
+Write-Host "Comandos de Windows y archivos respaldados"
+$plans = @("Existing Power Schemes (* Active)", "Power Scheme GUID: 381b4222-f694-41f0-9685-ff5bb260df2e  (Balanced) *")
+Assert-Equal (Test-PowerSchemeListed "e9a42b02-d5df-448d-aa00-03f14749eb61" $plans) $false "plan que no esta en la lista"
+Assert-Equal (Test-PowerSchemeListed "381b4222-f694-41f0-9685-ff5bb260df2e" $plans) $true "plan que si esta en la lista"
+Assert-Equal ((Invoke-Native "cmd.exe" "/c", "echo hola") -join "") "hola" "Invoke-Native devuelve la salida"
+$threw = $false
+try { Invoke-Native "cmd.exe" "/c", "exit 3" | Out-Null } catch { $threw = $_.Exception.Message -match "codigo 3" }
+Assert-Equal $threw $true "Invoke-Native lanza error con codigo distinto de 0"
+
+$tmp = Join-Path $env:TEMP ("cs2kit-selftest-" + [guid]::NewGuid() + ".json")
+& $mod { param($p) $script:BackupPath = $p } $tmp
+$fNew = Join-Path $env:TEMP ("cs2kit-new-" + [guid]::NewGuid() + ".lnk")
+$fOld = Join-Path $env:TEMP ("cs2kit-old-" + [guid]::NewGuid() + ".lnk")
+Set-Content $fOld "original" -NoNewline
+try {
+    Invoke-Journaled "t2" {
+        Backup-File $fNew; Set-Content $fNew "creado por el kit"
+        Backup-File $fOld; Set-Content $fOld "pisado por el kit" -NoNewline
+    }
+    Assert-Equal ((Get-JournaledIds) -join ",") "t2" "los archivos quedan en el respaldo"
+    Assert-Equal (Restore-Journal "t2") $true "restaurar archivos"
+    Assert-Equal (Test-Path $fNew) $false "el archivo que creo el kit se borra"
+    Assert-Equal (Get-Content $fOld -Raw) "original" "el archivo que piso el kit vuelve a su contenido"
+} finally {
+    Remove-Item $fNew, $fOld, "$tmp*" -Force -ErrorAction SilentlyContinue
+}
+
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltinRole]::Administrator)
+if ($isAdmin) {
+    $pd = Join-Path $env:TEMP ("cs2kit-protected-" + [guid]::NewGuid())
+    try {
+        [void](Get-ProtectedDir $pd)
+        $acl = Get-Acl $pd
+        Assert-Equal $acl.AreAccessRulesProtected $true "carpeta protegida: no hereda permisos"
+        $write = [System.Security.AccessControl.FileSystemRights]"WriteData, AppendData, WriteExtendedAttributes, WriteAttributes, DeleteSubdirectoriesAndFiles, Delete, ChangePermissions, TakeOwnership"
+        $usersWrite = @($acl.Access | Where-Object {
+            $_.AccessControlType -eq "Allow" -and ($_.FileSystemRights -band $write) -and
+            $_.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value -notin "S-1-5-32-544", "S-1-5-18"
+        })
+        Assert-Equal $usersWrite.Count 0 "carpeta protegida: solo Administradores y SYSTEM escriben"
+    } finally { Remove-Item $pd -Recurse -Force -ErrorAction SilentlyContinue }
+} else { Write-Host "  (sin admin: se omite la prueba de carpeta protegida)" }
+
 Write-Host "Datos e interfaz"
 $guides = Import-PowerShellDataFile (Join-Path $root "src\data\guides.psd1")
 $bios = Import-PowerShellDataFile (Join-Path $root "src\data\bios-checklist.psd1")
