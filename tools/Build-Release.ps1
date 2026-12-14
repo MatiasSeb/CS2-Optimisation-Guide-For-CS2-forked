@@ -29,6 +29,10 @@ if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path $stage -DestinationPath $zip
 Remove-Item $stage -Recurse -Force
 
+# Hash para que cualquiera pueda comprobar que el ZIP es el que publico CI.
+$hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+[IO.File]::WriteAllText((Join-Path $out "SHA256SUMS.txt"), "$hash  $name.zip`n")
+
 $changelog = Get-Content (Join-Path $root "CHANGELOG.md") -Raw
 $m = [regex]::Match($changelog, ('(?ms)^## ' + [regex]::Escape($version) + '\s*$(.*?)(?=^## |\z)'))
 if (-not $m.Success) { throw "CHANGELOG.md no tiene una seccion '## $version'." }
@@ -36,8 +40,11 @@ $notes = @"
 **Descarga ``$name.zip``**, descomprimelo y haz doble clic en ``Ejecutar.cmd``.
 Si Windows muestra "Windows protegio tu PC", pulsa *Mas informacion* > *Ejecutar de todas formas*.
 
+SHA256 del ZIP: ``$hash`` (tambien en ``SHA256SUMS.txt``). Para comprobarlo en PowerShell:
+``(Get-FileHash .\$name.zip -Algorithm SHA256).Hash``
+
 $($m.Groups[1].Value.Trim())
 "@
 # Sin BOM: GitHub lo mostraria como un caracter raro al inicio de las notas.
 [IO.File]::WriteAllText((Join-Path $out "release-notes.md"), $notes)
-Write-Host "$zip ($([math]::Round((Get-Item $zip).Length / 1KB)) KB)"
+Write-Host "$zip ($([math]::Round((Get-Item $zip).Length / 1KB)) KB)  SHA256 $hash"
