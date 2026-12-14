@@ -13,6 +13,7 @@ valor que cambia para poder deshacerlo y te guia por la BIOS, la GPU y la config
 
 - [Por que existe](#por-que-existe)
 - [Perfil FACEIT Ready](#perfil-faceit-ready)
+- [Antes de usar](#antes-de-usar)
 - [Uso](#uso)
 - [Se adapta a tu hardware](#se-adapta-a-tu-hardware)
 - [Respaldo y restauracion](#respaldo-y-restauracion)
@@ -53,10 +54,42 @@ opciones de menos a mas riesgo: exclusiones para CS2 y Steam, nube al minimo, un
 que lo apaga solo mientras juegas y lo vuelve a encender al cerrar, y apagado total. Nada de eso
 se aplica solo.
 
+## Antes de usar
+
+- **Necesita administrador.** Casi todo lo que cambia esta en `HKLM`, en servicios o en `powercfg`.
+  `Ejecutar.cmd` pide el permiso con el aviso de Windows (UAC); la linea de comandos necesita una
+  consola abierta como administrador.
+- **Que toca:** las claves de registro de la tabla [Tweaks](#tweaks), el tipo de inicio de algunos
+  servicios (SysMain, DiagTrack, WerSvc y Spooler, solo si los eliges), el plan de energia, dos
+  ajustes de NTFS con `fsutil` y la hibernacion. Crea accesos directos en tu escritorio. Windows
+  Defender solo cambia si lo pides en su pestana.
+- **Que no toca nunca:** HVCI, Secure Boot, TPM, SVM/IOMMU, Windows Update, la BIOS, los drivers ni
+  los archivos o la memoria del juego.
+- **Respaldo:** antes de escribir guarda tu valor original (ver [Respaldo y restauracion](#respaldo-y-restauracion)).
+  La primera vez, crea tambien un **punto de restauracion** con el boton de la pestana Windows.
+- **Como deshacer:** **Revertir activados**, **Restaurar todo** o `-RestoreAll`. Si el kit no abriera,
+  el punto de restauracion de Windows deshace todo lo que hizo.
+- **Sin internet:** el kit no descarga nada, no se conecta a ningun servidor y no envia datos.
+  El boton de WinUtil solo copia el comando al portapapeles.
+
+### Desinstalar
+
+1. Abre el kit y pulsa **Restaurar todo** (o `.\CS2-Tuning-Kit.ps1 -RestoreAll` como administrador).
+2. Borra la carpeta donde descomprimiste el kit.
+3. Borra `%LOCALAPPDATA%\CS2TuningKit` (respaldo, logs y checklist) y, si creaste el lanzador sin
+   Defender, `%ProgramData%\CS2TuningKit` y su acceso directo del escritorio.
+
+No queda nada instalado: el kit no usa instalador ni servicios propios.
+
 ## Uso
 
 1. Descarga **`CS2-Tuning-Kit-vX.Y.Z.zip`** de la [ultima release](https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/releases/latest)
    (pesa menos de 1 MB; no bajes el repo entero, que trae 3 GB de capturas).
+   Descargalo solo desde esa pagina: cualquier otra copia puede venir modificada.
+   Para comprobarlo, compara el SHA256 de las notas de la release (o de `SHA256SUMS.txt`) con:
+   ```powershell
+   (Get-FileHash .\CS2-Tuning-Kit-vX.Y.Z.zip -Algorithm SHA256).Hash
+   ```
 2. Descomprimelo y haz doble clic en **`Ejecutar.cmd`**. Acepta el aviso de administrador.
    Si Windows muestra "Windows protegio tu PC", pulsa *Mas informacion* > *Ejecutar de todas formas*.
 3. **Punto de restauracion** (opcional, recomendado la primera vez).
@@ -229,7 +262,8 @@ Las pruebas cubren la deteccion de hardware con CPUs de ejemplo, las mascaras de
 respaldo y la restauracion (sobre una clave de prueba en HKCU), los datos de las guias y que la
 ventana completa se construya. GitHub Actions las corre en cada push junto con PSScriptAnalyzer.
 
-Para aportar, lee [CONTRIBUTING.md](CONTRIBUTING.md). Lo que viene esta en [ROADMAP.md](ROADMAP.md)
+Para aportar, lee [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar un problema de seguridad, lee
+[SECURITY.md](SECURITY.md). Lo que viene esta en [ROADMAP.md](ROADMAP.md)
 y los cambios en [CHANGELOG.md](CHANGELOG.md).
 
 ## Creditos
