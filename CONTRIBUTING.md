@@ -31,6 +31,18 @@ En `src/lib/Tweaks.ps1`:
 Textos de guias: `src/data/guides.psd1`. Usa `When="etiquetas"` para bloques que dependen del
 hardware y `{CPU}`, `{GPU}`, `{HZ}`, `{RAM}`, `{CAP}` en vez de valores fijos.
 
+## Traducciones
+
+El codigo se escribe en espanol y la interfaz se traduce al mostrarla (`T "texto"`, o
+`TF "plantilla {0}" valor` cuando hay partes variables). Las traducciones al ingles estan en:
+
+- `src/data/i18n.en.psd1`: textos del codigo y de `MainWindow.xaml`.
+- `src/data/i18n.en.guides.psd1`: bloques de `guides.psd1` y puntos de `bios-checklist.psd1`.
+
+Si agregas o cambias un texto visible, agrega o actualiza su par `@{ es = '...'; en = '...' }`.
+`{0}`, `{1}` y `{CPU}`, `{HZ}`... tienen que quedar iguales en las dos versiones. `SelfTest.ps1`
+abre la ventana en ingles y falla si algun texto sigue en espanol.
+
 ## Antes de abrir el PR
 
 ```powershell

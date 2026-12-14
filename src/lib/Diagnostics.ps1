@@ -65,7 +65,7 @@ function Get-DefenderInfo {
     }
     else { $o.Add("        No creado.") }
 
-    return $o
+    return (ConvertTo-KitLines $o)
 }
 
 
@@ -119,10 +119,10 @@ function New-GameLauncher {
     if (-not $Apply) {
         if (Test-Path $lnk) { Remove-Item $lnk -Force }
         if (Test-Path $ps1) { Remove-Item $ps1 -Force }
-        return "Acceso directo y script eliminados."
+        return (T "Acceso directo y script eliminados.")
     }
     $cs2 = Get-CS2Path
-    if (-not $cs2) { return "ERROR: no encontre cs2.exe en ninguna biblioteca de Steam." }
+    if (-not $cs2) { return (T "ERROR: no encontre cs2.exe en ninguna biblioteca de Steam.") }
     $hw = Get-HardwareProfile
     $mask = Get-GameAffinityMask $hw
 
@@ -168,6 +168,8 @@ if ((Get-MpComputerStatus).RealTimeProtectionEnabled) {
 }
 Start-Sleep -Seconds 4
 '@
+    # Los mensajes del script de partida salen en el idioma del kit.
+    $body = [regex]::Replace($body, '(Write-Host |WindowTitle = )"([^"]*)"', { param($m) $m.Groups[1].Value + '"' + (T $m.Groups[2].Value) + '"' })
     $body = $body.Replace("__MASK__", $mask).Replace("__CS2__", $cs2).Replace("__OPTS__", (Get-RecommendedLaunchOptions $hw))
     [void](Get-ProtectedDir $ps1Dir)
     # Borrar antes de escribir: un archivo nuevo hereda los permisos de la carpeta, uno
@@ -181,7 +183,7 @@ Start-Sleep -Seconds 4
     $sc.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$ps1`""
     $sc.WorkingDirectory = $ps1Dir
     $sc.IconLocation = "$cs2,0"
-    $sc.Description = "Lanza CS2 con Defender apagado y lo reactiva al cerrar"
+    $sc.Description = T "Lanza CS2 con Defender apagado y lo reactiva al cerrar"
     $sc.Save()
 
     # marcar el .lnk para que pida elevacion (UAC)
@@ -191,7 +193,7 @@ Start-Sleep -Seconds 4
         [System.IO.File]::WriteAllBytes($lnk, $b)
     } catch { }
 
-    return "Creado: $lnk"
+    return (T "Creado: $lnk")
 }
 
 
@@ -239,7 +241,7 @@ function Get-CS2LaunchOptions {
 
 function Backup-CS2Config {
     $dirs = Get-CS2CfgDirs
-    if ($dirs.Count -eq 0) { return "No encontre ninguna carpeta de configuracion de CS2 en userdata de Steam." }
+    if ($dirs.Count -eq 0) { return (T "No encontre ninguna carpeta de configuracion de CS2 en userdata de Steam.") }
     $dest = Join-Path ([Environment]::GetFolderPath("Desktop")) ("CS2-config-" + (Get-Date -Format "yyyyMMdd-HHmm"))
     New-Item -Path $dest -ItemType Directory -Force | Out-Null
     $n = 0
@@ -266,7 +268,7 @@ function Backup-CS2Config {
         [void]$txt.AppendLine("Cuenta $($lo.AccountId): $($lo.Options)")
     }
     Set-Content -Path (Join-Path $dest "launch_options.txt") -Value $txt.ToString() -Encoding UTF8
-    return "Respaldo de $n cuenta(s) en: $dest"
+    return (T "Respaldo de $n cuenta(s) en: $dest")
 }
 
 function Get-CS2Info {
@@ -358,7 +360,7 @@ function Get-CS2Info {
         }
     }
 
-    return $o
+    return (ConvertTo-KitLines $o)
 }
 
 function Get-FaceitChecks {
@@ -392,7 +394,7 @@ function Get-FaceitChecks {
         else { $o.Add("[FALTA] Defender en tiempo real APAGADO") }
         if ($mp.AntivirusSignatureLastUpdated) { $o.Add("        Firmas de Defender actualizadas el $($mp.AntivirusSignatureLastUpdated)") }
     } catch { $o.Add("[?]     Defender: no se pudo consultar (puede haber otro antivirus)") }
-    return $o
+    return (ConvertTo-KitLines $o)
 }
 
 function Get-WindowsUpdateInfo {
@@ -428,7 +430,7 @@ function Get-WindowsUpdateInfo {
     if (Test-Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending") { $pend += "Component Based Servicing" }
     if ($pend.Count -gt 0) { $o.Add("[!]     REINICIO PENDIENTE por: $($pend -join ', ')") }
     else { $o.Add("[OK]    Sin reinicio pendiente") }
-    return $o
+    return (ConvertTo-KitLines $o)
 }
 
 function Get-SystemInfo {
@@ -498,7 +500,7 @@ function Get-SystemInfo {
         $o.Add("== Energia ==")
         $o.Add("        " + ((powercfg /getactivescheme) -join "").Trim())
     } catch { }
-    return $o
+    return (ConvertTo-KitLines $o)
 }
 
 function Get-FaceitStatus {
