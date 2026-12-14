@@ -14,11 +14,18 @@ function Invoke-PowerPlan {
     param([bool]$Apply)
     if ($Apply) {
         Add-JournalEntry "scheme" @{ Kind = "scheme"; Guid = (Get-ActiveSchemeGuid) }
-        if ((powercfg /list) -notmatch $GUID_ULTIMATE) { powercfg -duplicatescheme $GUID_ULTIMATE | Out-Null }
-        powercfg /setactive $GUID_ULTIMATE
+        # -notmatch sobre la salida (un arreglo de lineas) filtraba lineas en vez de
+        # responder si/no, y creaba una copia nueva del plan cada vez que se aplicaba.
+        if (-not (Test-PowerSchemeListed $GUID_ULTIMATE)) { Invoke-Native "powercfg" "-duplicatescheme", $GUID_ULTIMATE | Out-Null }
+        Invoke-Native "powercfg" "/setactive", $GUID_ULTIMATE | Out-Null
     } else {
-        powercfg /setactive $GUID_BALANCED
+        Invoke-Native "powercfg" "/setactive", $GUID_BALANCED | Out-Null
     }
+}
+
+function Test-PowerSchemeListed {
+    param([string]$Guid, [string[]]$ListOutput = (powercfg /list))
+    return ((@($ListOutput) -join "`n") -match [regex]::Escape($Guid))
 }
 
 function Invoke-GameDVR {
@@ -91,14 +98,7 @@ function Invoke-PrioritySeparation {
 
 function Invoke-Telemetry {
     param([bool]$Apply)
-    if ($Apply) {
-        Backup-Service DiagTrack
-        Stop-Service -Name DiagTrack -Force -ErrorAction SilentlyContinue
-        Set-Service  -Name DiagTrack -StartupType Disabled -ErrorAction SilentlyContinue
-    } else {
-        Set-Service  -Name DiagTrack -StartupType Manual -ErrorAction SilentlyContinue
-        Start-Service -Name DiagTrack -ErrorAction SilentlyContinue
-    }
+    Invoke-ServiceToggle -Apply $Apply -Name "DiagTrack" -RevertStart "Manual"
 }
 
 function Invoke-HAGS {
@@ -123,6 +123,8 @@ function Invoke-CS2AffinityShortcut {
         if (Test-Path $lnkPath) { Remove-Item $lnkPath -Force }
         return
     }
+    # Sin esto, "Restaurar todo" no sabia que el acceso directo lo habia creado el kit.
+    Backup-File $lnkPath
     $cs2Path = Get-CS2Path
     $hw = Get-HardwareProfile
     $maskHex = Get-GameAffinityMask $hw
@@ -212,9 +214,9 @@ function Invoke-UsbSuspend {
         $cur = Get-PowerSettingIndex $USB_SUBGROUP $USB_SETTING
         if ($cur) { Add-JournalEntry "usb" @{ Kind = "powersetting"; Scheme = (Get-ActiveSchemeGuid); Sub = $USB_SUBGROUP; Setting = $USB_SETTING; Ac = $cur[0]; Dc = $cur[1] } }
     }
-    powercfg /SETACVALUEINDEX SCHEME_CURRENT $USB_SUBGROUP $USB_SETTING $val | Out-Null
-    powercfg /SETDCVALUEINDEX SCHEME_CURRENT $USB_SUBGROUP $USB_SETTING $val | Out-Null
-    powercfg /SETACTIVE SCHEME_CURRENT | Out-Null
+    Invoke-Native "powercfg" "/SETACVALUEINDEX", "SCHEME_CURRENT", $USB_SUBGROUP, $USB_SETTING, $val | Out-Null
+    Invoke-Native "powercfg" "/SETDCVALUEINDEX", "SCHEME_CURRENT", $USB_SUBGROUP, $USB_SETTING, $val | Out-Null
+    Invoke-Native "powercfg" "/SETACTIVE", "SCHEME_CURRENT" | Out-Null
 }
 function Test-UsbSuspend {
     try {
@@ -231,8 +233,8 @@ function Invoke-Hibernate {
     param([bool]$Apply)
     if ($Apply) {
         Add-JournalEntry "hibernate" @{ Kind = "hibernate"; Enabled = ((Get-Reg "HKLM:\SYSTEM\CurrentControlSet\Control\Power" "HibernateEnabled") -ne 0) }
-        powercfg /hibernate off | Out-Null
-    } else { powercfg /hibernate on | Out-Null }
+        Invoke-Native "powercfg" "/hibernate", "off" | Out-Null
+    } else { Invoke-Native "powercfg" "/hibernate", "on" | Out-Null }
 }
 function Test-Hibernate {
     $h = Get-Reg "HKLM:\SYSTEM\CurrentControlSet\Control\Power" "HibernateEnabled"
@@ -245,12 +247,18 @@ function Test-Hibernate {
 
 function Invoke-ServiceToggle {
     param([bool]$Apply, [string]$Name, [string]$RevertStart = "Automatic")
+    if (-not (Get-Service -Name $Name -ErrorAction SilentlyContinue)) {
+        Write-KitLog "El servicio $Name no existe en este Windows; no hay nada que cambiar." "WARN"
+        return
+    }
     if ($Apply) {
         Backup-Service $Name
+        # Que no se detenga ahora no importa (vuelve a arrancar deshabilitado); que no se
+        # deshabilite si, y antes se perdia en silencio.
         Stop-Service -Name $Name -Force -ErrorAction SilentlyContinue
-        Set-Service  -Name $Name -StartupType Disabled -ErrorAction SilentlyContinue
+        Set-Service  -Name $Name -StartupType Disabled -ErrorAction Stop
     } else {
-        Set-Service  -Name $Name -StartupType $RevertStart -ErrorAction SilentlyContinue
+        Set-Service  -Name $Name -StartupType $RevertStart -ErrorAction Stop
         Start-Service -Name $Name -ErrorAction SilentlyContinue
     }
 }
@@ -271,8 +279,8 @@ function Invoke-Ntfs {
     if ($Apply) {
         foreach ($n in "disablelastaccess", "disable8dot3") { Add-JournalEntry "fsutil:$n" @{ Kind = "fsutil"; Name = $n; Value = (Get-FsutilValue $n) } }
     }
-    fsutil behavior set disablelastaccess $v | Out-Null
-    fsutil behavior set disable8dot3 $v | Out-Null
+    Invoke-Native "fsutil" "behavior", "set", "disablelastaccess", $v | Out-Null
+    Invoke-Native "fsutil" "behavior", "set", "disable8dot3", $v | Out-Null
 }
 function Test-Ntfs {
     try {
