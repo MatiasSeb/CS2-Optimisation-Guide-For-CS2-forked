@@ -142,6 +142,8 @@
            en = 'Only some values at zero. {0}' }
         @{ es = 'Aceleracion ACTIVA. {0}'
            en = 'Acceleration ON. {0}' }
+        @{ es = 'Politica'
+           en = 'Policy' }
         @{ es = 'no definida'
            en = 'not set' }
         @{ es = 'GameDVR_Enabled={0}  AppCaptureEnabled={1}  Politica={2}'

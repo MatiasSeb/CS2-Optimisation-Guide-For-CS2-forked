@@ -158,6 +158,18 @@ function Convert-KitText {
             })
             return $pre + $res + $post
         }
+        # Detalles de estado tipo "Clave=valor  Clave2=valor2": se traduce cada parte y,
+        # en cada "Clave=valor", la clave y el valor por separado.
+        $segs = $body -split '  '
+        if ($segs.Count -gt 1) {
+            return $pre + (@($segs | ForEach-Object { Convert-KitText $_ ($Depth + 1) }) -join '  ') + $post
+        }
+        $kv = [regex]::Match($body, '^([^\s=]+)=(.+)$')
+        if ($kv.Success) {
+            $k = Convert-KitText $kv.Groups[1].Value ($Depth + 1)
+            $v = Convert-KitText $kv.Groups[2].Value ($Depth + 1)
+            return $pre + $k + '=' + $v + $post
+        }
     }
     return $pre + $body + $post
 }

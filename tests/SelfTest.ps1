@@ -157,6 +157,7 @@ Assert-Equal (T "[FALTA] Secure Boot DESACTIVADO -> activalo en BIOS (UEFI/GPT, 
 Assert-Equal (T "        Cuenta 12345:") "        Account 12345:" "sangria y patron con hueco"
 Assert-Equal (T "Restaurado: Plan de energia: Maximo rendimiento") "Restored: Power plan: Ultimate Performance" "lo que cae en el hueco tambien se traduce"
 Assert-Equal (T "== Estado actual de Defender ==") "== Current Defender status ==" "titulo de seccion"
+Assert-Equal (T "Game Mode activo. AutoGameModeEnabled=no definida (Windows lo trata como activo)  AllowAutoGameMode=no definida") "Game Mode on. AutoGameModeEnabled=not set (Windows treats it as on)  AllowAutoGameMode=not set" "detalle Clave=valor"
 Assert-Equal (TF "[OK]    {0} aplicado" "power") "[OK]    power applied" "plantilla con valor"
 Assert-Equal (TF "{0} de {1} completados  ({2}%)" 3 10 30) "3 of 10 done  (30%)" "plantilla con varios valores"
 Assert-Equal (T "texto sin traduccion") "texto sin traduccion" "sin traduccion queda igual"
