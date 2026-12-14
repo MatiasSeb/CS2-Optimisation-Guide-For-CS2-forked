@@ -36,5 +36,7 @@ jobs:
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.zip
+          files: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
           body_path: dist/release-notes.md

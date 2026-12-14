@@ -56,7 +56,13 @@ function Get-DefenderInfo {
     $o.Add("")
     $o.Add("== Acceso directo de partida ==")
     $lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Jugar CS2 (sin Defender).lnk"
-    if (Test-Path $lnk) { $o.Add("[OK]    Creado en el escritorio.") }
+    if (Test-Path $lnk) {
+        $lnkArgs = try { (New-Object -ComObject WScript.Shell).CreateShortcut($lnk).Arguments } catch { "" }
+        if ($lnkArgs -like "*$($script:StateDir)*") {
+            $o.Add("[!]     Lo creo la v8.0 y su script esta en una carpeta que cualquier programa puede editar.")
+            $o.Add("        Vuelve a crearlo con el boton de esta pestana para moverlo a una carpeta protegida.")
+        } else { $o.Add("[OK]    Creado en el escritorio.") }
+    }
     else { $o.Add("        No creado.") }
 
     return $o
@@ -103,7 +109,13 @@ function Invoke-DefenderRealtime {
 function New-GameLauncher {
     param([bool]$Apply)
     $lnk = Join-Path ([Environment]::GetFolderPath("Desktop")) "Jugar CS2 (sin Defender).lnk"
-    $ps1 = Join-Path $script:StateDir "jugar-cs2.ps1"
+    # Hasta la v8.0 el script vivia en %LOCALAPPDATA%, donde cualquier programa del usuario
+    # podia editarlo; como el acceso directo lo corre como administrador, eso era una
+    # escalada de privilegios. Ahora vive en una carpeta que solo pueden escribir los admins.
+    $oldPs1 = Join-Path $script:StateDir "jugar-cs2.ps1"
+    if (Test-Path $oldPs1) { Remove-Item $oldPs1 -Force }
+    $ps1Dir = Join-Path $env:ProgramData "CS2TuningKit"
+    $ps1 = Join-Path $ps1Dir "jugar-cs2.ps1"
     if (-not $Apply) {
         if (Test-Path $lnk) { Remove-Item $lnk -Force }
         if (Test-Path $ps1) { Remove-Item $ps1 -Force }
@@ -157,13 +169,17 @@ if ((Get-MpComputerStatus).RealTimeProtectionEnabled) {
 Start-Sleep -Seconds 4
 '@
     $body = $body.Replace("__MASK__", $mask).Replace("__CS2__", $cs2).Replace("__OPTS__", (Get-RecommendedLaunchOptions $hw))
+    [void](Get-ProtectedDir $ps1Dir)
+    # Borrar antes de escribir: un archivo nuevo hereda los permisos de la carpeta, uno
+    # existente conserva los suyos.
+    if (Test-Path -LiteralPath $ps1) { Remove-Item -LiteralPath $ps1 -Force }
     Set-Content -Path $ps1 -Value $body -Encoding UTF8
 
     $wsh = New-Object -ComObject WScript.Shell
     $sc = $wsh.CreateShortcut($lnk)
     $sc.TargetPath = "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
     $sc.Arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$ps1`""
-    $sc.WorkingDirectory = $script:StateDir
+    $sc.WorkingDirectory = $ps1Dir
     $sc.IconLocation = "$cs2,0"
     $sc.Description = "Lanza CS2 con Defender apagado y lo reactiva al cerrar"
     $sc.Save()

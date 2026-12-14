@@ -446,7 +446,7 @@ $TxtSearch.Add_TextChanged({ Update-Filter })
 (C "BtnRestore").Add_Click({
     Write-Log "Creando punto de restauracion..."
     $r = New-SystemRestorePoint
-    if ($r -eq $true) { Write-Log "   Listo. (Windows limita a 1 cada 24h; si ya hiciste uno hoy lo omite.)" }
+    if ($r -eq $true) { $script:RestorePointDone = $true; Write-Log "   Listo. (Windows limita a 1 cada 24h; si ya hiciste uno hoy lo omite.)" }
     else { Write-Log "   No se pudo crear: $r" }
 })
 
@@ -458,36 +458,55 @@ $TxtSearch.Add_TextChanged({ Update-Filter })
     if ($skipped.Count -gt 0) { Write-Log "   No se marcan por tu hardware: $($skipped -join '; ')" }
 })
 
+function Confirm-TweakAction {
+    <# Lista lo que se va a cambiar y pide confirmacion. Devuelve $true si el usuario acepta. #>
+    param([object[]]$Controls, [string]$Verb, [string]$Extra = "")
+    $nl = [Environment]::NewLine
+    $lines = @($Controls | ForEach-Object {
+        $st = if ($_.State) { " (hoy: $($_.State.Label))" } else { "" }
+        "  - $($_.Data.Name)$st"
+    })
+    $msg = "Se van a $Verb $($Controls.Count) ajuste(s):$nl$nl$($lines -join $nl)"
+    if ($Extra) { $msg += "$nl$nl$Extra" }
+    $msg += "$nl$nl" + "Continuar?"
+    $r = [System.Windows.MessageBox]::Show($msg, "CS2 Tuning Kit", [System.Windows.MessageBoxButton]::YesNo, [System.Windows.MessageBoxImage]::Question)
+    return ($r -eq [System.Windows.MessageBoxResult]::Yes)
+}
+
 (C "BtnApply").Add_Click({
-    $n = 0
-    foreach ($tc in $script:TweakControls) {
-        if ($tc.Check.IsChecked) {
-            $n++
-            Write-Log "Aplicando: $($tc.Data.Name)"
-            try { [void](Set-Tweak -Id $tc.Data.Id -Apply $true) } catch { Write-Log "   ERROR: $($_.Exception.Message)" }
-        }
+    $sel = @($script:TweakControls | Where-Object { $_.Check.IsChecked })
+    if ($sel.Count -eq 0) { Write-Log "No hay nada activado."; return }
+    $extra = "Cada valor original se guarda antes de cambiarlo y se puede deshacer con 'Revertir activados' o 'Restaurar todo'."
+    if (-not $script:RestorePointDone) { $extra += " Si es la primera vez, conviene crear antes un punto de restauracion." }
+    if (-not (Confirm-TweakAction $sel "aplicar" $extra)) { Write-Log "Cancelado. No se cambio nada."; return }
+    $errors = @()
+    foreach ($tc in $sel) {
+        Write-Log "Aplicando: $($tc.Data.Name)"
+        try { [void](Set-Tweak -Id $tc.Data.Id -Apply $true) }
+        catch { $errors += $tc.Data.Name; Write-Log "   ERROR: $($_.Exception.Message)"; Write-KitLog "$($tc.Data.Id): $($_.Exception.Message)" "ERROR" }
     }
-    if ($n -eq 0) { Write-Log "No hay nada activado."; return }
-    Write-Log "$n aplicados. GameDVR y telemetria se completan al cerrar sesion. HAGS requiere REINICIO."
+    Write-Log "$($sel.Count - $errors.Count) de $($sel.Count) aplicados. GameDVR y telemetria se completan al cerrar sesion. HAGS requiere REINICIO."
+    if ($errors.Count -gt 0) { Write-Log "   Con error: $($errors -join '; '). El detalle esta arriba y en el log del dia." }
     Invoke-Detect -Quiet $true
     Write-Log "Estado re-detectado."
 })
 
 (C "BtnRevert").Add_Click({
-    $n = 0
-    foreach ($tc in $script:TweakControls) {
-        if ($tc.Check.IsChecked) {
-            $n++
-            Write-Log "Revirtiendo: $($tc.Data.Name)"
-            try {
-                $how = Set-Tweak -Id $tc.Data.Id -Apply $false
-                if ($how -eq "original") { Write-Log "   Vuelto a tus valores originales (respaldo de antes de aplicar)." }
-                else { Write-Log "   Sin respaldo: vuelto al valor por defecto de Windows." }
-            } catch { Write-Log "   ERROR: $($_.Exception.Message)" }
-        }
+    $sel = @($script:TweakControls | Where-Object { $_.Check.IsChecked })
+    if ($sel.Count -eq 0) { Write-Log "No hay nada activado."; return }
+    $extra = "Los que tengan respaldo vuelven a tu valor original; los demas, al valor por defecto de Windows."
+    if (-not (Confirm-TweakAction $sel "revertir" $extra)) { Write-Log "Cancelado. No se cambio nada."; return }
+    $errors = @()
+    foreach ($tc in $sel) {
+        Write-Log "Revirtiendo: $($tc.Data.Name)"
+        try {
+            $how = Set-Tweak -Id $tc.Data.Id -Apply $false
+            if ($how -eq "original") { Write-Log "   Vuelto a tus valores originales (respaldo de antes de aplicar)." }
+            else { Write-Log "   Sin respaldo: vuelto al valor por defecto de Windows." }
+        } catch { $errors += $tc.Data.Name; Write-Log "   ERROR: $($_.Exception.Message)" }
     }
-    if ($n -eq 0) { Write-Log "No hay nada activado."; return }
-    Write-Log "$n revertidos."
+    Write-Log "$($sel.Count - $errors.Count) de $($sel.Count) revertidos."
+    if ($errors.Count -gt 0) { Write-Log "   Con error: $($errors -join '; '). Lo que no se pudo restaurar sigue en el respaldo." }
     Invoke-Detect -Quiet $true
     Write-Log "Estado re-detectado."
 })

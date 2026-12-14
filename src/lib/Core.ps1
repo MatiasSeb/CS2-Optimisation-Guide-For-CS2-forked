@@ -31,6 +31,23 @@ function Get-Reg {
     try { return (Get-ItemProperty -Path $Path -Name $Name -ErrorAction Stop).$Name } catch { return $null }
 }
 
+function Invoke-Native {
+    <#
+        Corre un comando de Windows (powercfg, fsutil, sc.exe) y lanza un error si
+        devuelve un codigo distinto de 0. Sin esto, un powercfg que falla deja el
+        tweak como "aplicado" en el log aunque no haya cambiado nada.
+    #>
+    param([Parameter(Mandatory)][string]$FilePath, [string[]]$ArgumentList = @())
+    # Local a la funcion: con Stop, PowerShell 5.1 convierte cualquier linea de stderr en excepcion.
+    $ErrorActionPreference = "Continue"
+    $out = & $FilePath @ArgumentList 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $msg = (($out | ForEach-Object { "$_" }) -join " ").Trim()
+        throw "$FilePath $($ArgumentList -join ' ') fallo (codigo $LASTEXITCODE): $msg"
+    }
+    return $out
+}
+
 function New-State {
     param([string]$Code, [string]$Detail)
     $label = switch ($Code) {
@@ -111,20 +128,27 @@ function Restore-JournalEntry {
             Set-ItemProperty -Path $e.Path -Name $e.Name -Value $v -Type $e.Type -Force
         }
         "svc" {
-            # shortcut: "Automatico (inicio retrasado)" vuelve como Automatico, el retraso no se respalda.
             $start = switch ($e.Start) { "Auto" { "Automatic" } "Manual" { "Manual" } "Disabled" { "Disabled" } default { "Manual" } }
             Set-Service -Name $e.Name -StartupType $start -ErrorAction Stop
+            # "Automatico (inicio retrasado)": Set-Service no lo sabe poner, sc.exe si.
+            # Los respaldos de la v8.0 no traen Delayed y vuelven como Automatico.
+            if ($start -eq "Automatic" -and $e.Delayed) { Invoke-Native "sc.exe" "config", $e.Name, "start=", "delayed-auto" | Out-Null }
             if ($e.Status -eq "Running") { Start-Service -Name $e.Name -ErrorAction SilentlyContinue }
         }
-        "scheme"       { powercfg /setactive $e.Guid | Out-Null }
+        "scheme"       { Invoke-Native "powercfg" "/setactive", $e.Guid | Out-Null }
         "powersetting" {
-            powercfg /SETACVALUEINDEX $e.Scheme $e.Sub $e.Setting $e.Ac | Out-Null
-            powercfg /SETDCVALUEINDEX $e.Scheme $e.Sub $e.Setting $e.Dc | Out-Null
-            powercfg /SETACTIVE SCHEME_CURRENT | Out-Null
+            Invoke-Native "powercfg" "/SETACVALUEINDEX", $e.Scheme, $e.Sub, $e.Setting, $e.Ac | Out-Null
+            Invoke-Native "powercfg" "/SETDCVALUEINDEX", $e.Scheme, $e.Sub, $e.Setting, $e.Dc | Out-Null
+            Invoke-Native "powercfg" "/SETACTIVE", "SCHEME_CURRENT" | Out-Null
         }
-        "fsutil"    { fsutil behavior set $e.Name $e.Value | Out-Null }
-        "hibernate" { if ($e.Enabled) { powercfg /hibernate on | Out-Null } else { powercfg /hibernate off | Out-Null } }
+        "fsutil"    { Invoke-Native "fsutil" "behavior", "set", $e.Name, $e.Value | Out-Null }
+        "hibernate" { Invoke-Native "powercfg" "/hibernate", $(if ($e.Enabled) { "on" } else { "off" }) | Out-Null }
         "mppref"    { $p = @{ $e.Name = $e.Value }; Set-MpPreference @p -ErrorAction Stop }
+        "file" {
+            # Archivo que creo o piso el kit (accesos directos): vuelve el original o se borra.
+            if ($e.Existed) { [IO.File]::WriteAllBytes($e.Path, [Convert]::FromBase64String($e.Content)) }
+            elseif (Test-Path -LiteralPath $e.Path) { Remove-Item -LiteralPath $e.Path -Force -ErrorAction Stop }
+        }
         default     { throw "Tipo de respaldo desconocido: $($e.Kind)" }
     }
 }
@@ -180,7 +204,49 @@ function Backup-RegValue {
 function Backup-Service {
     param([string]$Name)
     $w = Get-CimInstance Win32_Service -Filter "Name='$Name'" -ErrorAction SilentlyContinue
-    if ($w) { Add-JournalEntry "svc:$Name" @{ Kind = "svc"; Name = $Name; Start = $w.StartMode; Status = [string]$w.State } }
+    if (-not $w) { return }
+    # Win32_Service dice "Auto" tambien para el inicio retrasado; el registro lo distingue.
+    $delayed = (Get-Reg "HKLM:\SYSTEM\CurrentControlSet\Services\$Name" "DelayedAutostart") -eq 1
+    Add-JournalEntry "svc:$Name" @{ Kind = "svc"; Name = $Name; Start = $w.StartMode; Delayed = $delayed; Status = [string]$w.State }
+}
+
+function Get-ProtectedDir {
+    <#
+        Carpeta para scripts que se ejecutan como administrador. Solo Administradores y
+        SYSTEM pueden escribir en ella. Si un script que corre elevado vive en una carpeta
+        del usuario (%LOCALAPPDATA%), cualquier programa sin permisos puede editarlo y
+        conseguir administrador la proxima vez que lo abras.
+    #>
+    param([string]$Path = (Join-Path $env:ProgramData "CS2TuningKit"))
+    if (Test-Path -LiteralPath $Path) {
+        $item = Get-Item -LiteralPath $Path -Force
+        if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "$Path existe pero no es una carpeta normal; no la uso para scripts de administrador."
+        }
+    } else {
+        New-Item -Path $Path -ItemType Directory -Force | Out-Null
+    }
+    $admins = New-Object System.Security.Principal.SecurityIdentifier "S-1-5-32-544"
+    $system = New-Object System.Security.Principal.SecurityIdentifier "S-1-5-18"
+    $users  = New-Object System.Security.Principal.SecurityIdentifier "S-1-5-32-545"
+    $inherit = [System.Security.AccessControl.InheritanceFlags]"ContainerInherit, ObjectInherit"
+    $none = [System.Security.AccessControl.PropagationFlags]::None
+    $acl = New-Object System.Security.AccessControl.DirectorySecurity
+    $acl.SetOwner($admins)
+    $acl.SetAccessRuleProtection($true, $false)   # sin permisos heredados de ProgramData
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($admins, "FullControl", $inherit, $none, "Allow")))
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($system, "FullControl", $inherit, $none, "Allow")))
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($users, "ReadAndExecute", $inherit, $none, "Allow")))
+    Set-Acl -LiteralPath $Path -AclObject $acl
+    return $Path
+}
+
+function Backup-File {
+    <# Respalda un archivo antes de crearlo o pisarlo, para que revertir lo deje como estaba. #>
+    param([string]$Path)
+    $existed = Test-Path -LiteralPath $Path -PathType Leaf
+    $content = if ($existed) { [Convert]::ToBase64String([IO.File]::ReadAllBytes($Path)) } else { $null }
+    Add-JournalEntry "file:$Path" @{ Kind = "file"; Path = $Path; Existed = $existed; Content = $content }
 }
 
 function Get-ActiveSchemeGuid {
