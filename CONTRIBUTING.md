@@ -1,5 +1,7 @@
 # Como contribuir
 
+**Espanol** | [English](CONTRIBUTING.en.md)
+
 Gracias por querer aportar. El kit tiene una regla: **cada cambio tiene que poder deshacerse y,
 si promete rendimiento, tiene que venir con una medicion**.
 

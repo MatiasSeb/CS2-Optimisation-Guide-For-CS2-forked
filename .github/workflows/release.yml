@@ -21,6 +21,7 @@ jobs:
             CS2-Tuning-Kit.ps1
             Ejecutar.cmd
             README.md
+            README.en.md
             LICENSE
             CHANGELOG.md
           sparse-checkout-cone-mode: false

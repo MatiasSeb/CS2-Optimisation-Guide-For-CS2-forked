@@ -1,5 +1,7 @@
 # CS2 Tuning Kit
 
+**Espanol** | [English](README.en.md)
+
 [![CI](https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/actions/workflows/ci.yml/badge.svg)](https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/actions/workflows/ci.yml)
 ![Version](https://img.shields.io/badge/version-8.0.0-4C8DFF)
 ![PowerShell](https://img.shields.io/badge/Windows%20PowerShell-5.1-5391FE)
@@ -8,6 +10,9 @@
 Deja un PC con Windows listo para jugar **Counter-Strike 2 competitivo en FACEIT**. Aplica solo
 los ajustes que tienen respaldo en mediciones, se adapta al hardware que detecta, guarda cada
 valor que cambia para poder deshacerlo y te guia por la BIOS, la GPU y la configuracion del juego.
+
+La interfaz esta en espanol y en ingles: abre en espanol si tu Windows esta en espanol y en ingles
+en cualquier otro, y se cambia con el selector **Espanol / English** de la barra lateral.
 
 ![Ventana principal del CS2 Tuning Kit](docs/img/ventana.png)
 
@@ -36,7 +41,7 @@ reversible. La version 8 la generaliza: el kit detecta tu equipo y ajusta lo que
 porque lo que sirve en un X3D de un CCD no es lo mismo que en uno de dos, en un Intel hibrido o
 en un portatil.
 
-Las capturas originales estan en [`benchmarks/`](benchmarks) y el resumen en
+Las capturas originales estan en [`benchmarks/`](benchmarks) (ver [su aviso](benchmarks/NOTICE.md)) y el resumen en
 [`docs/RESULTS.md`](docs/RESULTS.md).
 
 ## Perfil FACEIT Ready
@@ -76,7 +81,7 @@ se aplica solo.
 
 1. Abre el kit y pulsa **Restaurar todo** (o `.\CS2-Tuning-Kit.ps1 -RestoreAll` como administrador).
 2. Borra la carpeta donde descomprimiste el kit.
-3. Borra `%LOCALAPPDATA%\CS2TuningKit` (respaldo, logs y checklist) y, si creaste el lanzador sin
+3. Borra `%LOCALAPPDATA%\CS2TuningKit` (respaldo, logs, checklist e idioma elegido) y, si creaste el lanzador sin
    Defender, `%ProgramData%\CS2TuningKit` y su acceso directo del escritorio.
 
 No queda nada instalado: el kit no usa instalador ni servicios propios.
@@ -107,6 +112,7 @@ No instala nada ni necesita conexion a internet.
 .\CS2-Tuning-Kit.ps1 -Apply mouse,usbsus       # tweaks sueltos (Ids de -List)
 .\CS2-Tuning-Kit.ps1 -Revert hags              # vuelve a tu valor original
 .\CS2-Tuning-Kit.ps1 -RestoreAll               # deshace todo lo que cambio el kit
+.\CS2-Tuning-Kit.ps1 -List -Lang en            # fuerza el idioma (es o en)
 ```
 
 `-Apply`, `-Revert` y `-RestoreAll` necesitan una consola abierta como administrador. El codigo
@@ -227,6 +233,10 @@ Revisa el log; si fue otra cosa, abre un issue con el log adjunto.
 El kit muestra lo que Windows tiene configurado. Subelo en Configuracion > Pantalla >
 Configuracion avanzada de pantalla, y revisa que el cable sea DisplayPort.
 
+**Como cambio el idioma?**
+Con el selector **Espanol / English** de la barra lateral (la ventana se vuelve a abrir en el
+idioma nuevo y queda guardado), o con `-Lang en` en la linea de comandos.
+
 ## Estructura y desarrollo
 
 ```
@@ -235,6 +245,7 @@ Ejecutar.cmd              doble clic
 src/
   CS2TuningKit.psd1/.psm1 modulo (version)
   lib/Core.ps1            rutas, log, respaldo de valores originales, Steam/CS2
+  lib/I18n.ps1            idioma: T / TF traducen los textos del codigo
   lib/Hardware.ps1        perfil de hardware, mascara de afinidad, etiquetas
   lib/Tweaks.ps1          cada tweak (aplicar/detectar), catalogo y reglas de hardware
   lib/Diagnostics.ps1     FACEIT, Windows Update, Defender, CS2, equipo
@@ -242,10 +253,11 @@ src/
   ui/Gui.ps1              eventos de la interfaz
   data/guides.psd1        textos de las guias, filtrados por hardware
   data/bios-checklist.psd1
+  data/i18n.en*.psd1      traducciones al ingles
 tests/SelfTest.ps1        pruebas (no tocan el sistema)
 tools/Measure-Benchmarks.ps1
 tools/Build-Release.ps1   ZIP de distribucion y notas de la release
-benchmarks/               capturas CapFrameX originales
+benchmarks/               capturas CapFrameX originales (de cs2kitchen)
 docs/                     resultados e imagenes
 ```
 
@@ -259,8 +271,8 @@ Para publicar una version: sube `ModuleVersion` en `src\CS2TuningKit.psd1`, agre
 release con las notas del changelog.
 
 Las pruebas cubren la deteccion de hardware con CPUs de ejemplo, las mascaras de afinidad, el
-respaldo y la restauracion (sobre una clave de prueba en HKCU), los datos de las guias y que la
-ventana completa se construya. GitHub Actions las corre en cada push junto con PSScriptAnalyzer.
+respaldo y la restauracion (sobre una clave de prueba en HKCU), los datos de las guias, que la
+ventana completa se construya en espanol y en ingles, y que en ingles no quede texto en espanol. GitHub Actions las corre en cada push junto con PSScriptAnalyzer.
 
 Para aportar, lee [CONTRIBUTING.md](CONTRIBUTING.md). Para reportar un problema de seguridad, lee
 [SECURITY.md](SECURITY.md). Lo que viene esta en [ROADMAP.md](ROADMAP.md)
@@ -275,7 +287,7 @@ y los cambios en [CHANGELOG.md](CHANGELOG.md).
 ## Licencia y aviso
 
 MIT para el kit (ver [LICENSE](LICENSE)). Las capturas de `benchmarks/` son del repo original
-de cs2kitchen.
+de cs2kitchen y no estan cubiertas por esa licencia (ver [benchmarks/NOTICE.md](benchmarks/NOTICE.md)).
 
 El kit cambia configuracion del sistema. Todo es reversible desde el propio kit, pero usalo bajo
 tu responsabilidad y mide antes y despues: lo que funciona en un equipo no siempre funciona en otro.

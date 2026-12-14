@@ -1,1 +1,5 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Reporte de seguridad / Security report
+    url: https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/security/advisories/new
+    about: No publiques fallas de seguridad en un issue. / Do not post security problems in an issue.

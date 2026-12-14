@@ -1,19 +1,22 @@
-name: Reporte de bug
-description: Algo no funciona o un tweak no hizo lo que dice
+name: Reporte de bug / Bug report
+description: Algo no funciona o un tweak no hizo lo que dice / Something does not work or a tweak did not do what it says
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: Puedes escribir en espanol o en ingles. / You can write in Spanish or English.
   - type: textarea
     id: que
     attributes:
-      label: Que paso
-      description: Que hiciste, que esperabas y que paso.
+      label: Que paso / What happened
+      description: Que hiciste, que esperabas y que paso. / What you did, what you expected and what happened.
     validations:
       required: true
   - type: textarea
     id: list
     attributes:
-      label: Salida de -List
-      description: Corre `.\CS2-Tuning-Kit.ps1 -List` y pega el resultado (incluye tu perfil de hardware).
+      label: Salida de -List / Output of -List
+      description: Corre / Run `.\CS2-Tuning-Kit.ps1 -List` y pega el resultado / and paste the result (incluye tu perfil de hardware / it includes your hardware profile).
       render: text
     validations:
       required: true
@@ -21,10 +24,10 @@ body:
     id: log
     attributes:
       label: Log
-      description: Del dia, en %LOCALAPPDATA%\CS2TuningKit\logs\ (boton "Abrir logs").
+      description: Del dia, en / Today's log, in %LOCALAPPDATA%\CS2TuningKit\logs\ (boton / button "Abrir logs" / "Open logs").
       render: text
   - type: input
     id: windows
     attributes:
-      label: Version de Windows
+      label: Version de Windows / Windows version
       placeholder: Windows 11 24H2 build 26100

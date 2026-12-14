@@ -1,23 +1,26 @@
-name: Propuesta de tweak o mejora
-description: Un ajuste nuevo, un cambio a uno existente o una mejora del kit
+name: Propuesta de tweak o mejora / Tweak or improvement proposal
+description: Un ajuste nuevo, un cambio a uno existente o una mejora del kit / A new setting, a change to an existing one or an improvement to the kit
 labels: [propuesta]
 body:
+  - type: markdown
+    attributes:
+      value: Puedes escribir en espanol o en ingles. / You can write in Spanish or English.
   - type: textarea
     id: que
     attributes:
-      label: Que propones
+      label: Que propones / What do you propose
     validations:
       required: true
   - type: textarea
     id: evidencia
     attributes:
-      label: Medicion
-      description: Si promete rendimiento, FPS medio, 1% low y 0.1% low antes y despues (3+ corridas de CapFrameX) y tu hardware.
+      label: Medicion / Measurement
+      description: Si promete rendimiento, FPS medio, 1% low y 0.1% low antes y despues (3+ corridas de CapFrameX) y tu hardware. / If it promises performance, average FPS, 1% low and 0.1% low before and after (3+ CapFrameX runs) and your hardware.
   - type: dropdown
     id: faceit
     attributes:
-      label: Compatible con FACEIT Ready
-      description: No apaga HVCI, Secure Boot, TPM, SVM/IOMMU ni Windows Update.
-      options: ["Si", "No", "No se"]
+      label: Compatible con FACEIT Ready / FACEIT Ready compatible
+      description: No apaga HVCI, Secure Boot, TPM, SVM/IOMMU ni Windows Update. / It does not turn off HVCI, Secure Boot, TPM, SVM/IOMMU or Windows Update.
+      options: ["Si / Yes", "No", "No se / Not sure"]
     validations:
       required: true
