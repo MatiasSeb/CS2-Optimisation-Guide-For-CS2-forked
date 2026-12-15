@@ -1,5 +1,7 @@
 # Roadmap
 
+**Espanol** | [English](ROADMAP.en.md)
+
 Lo que viene, en orden. Cada punto sale de una limitacion real de la v8 o de lo que mostraron
 los benchmarks. Propuestas nuevas: abre un issue con la plantilla "Propuesta de tweak o mejora".
 
@@ -29,7 +31,7 @@ los benchmarks. Propuestas nuevas: abre un issue con la plantilla "Propuesta de 
 - [ ] **Perfiles**: FACEIT Ready (el actual), Solo matchmaking de Valve (permite mas en Defender) y
       Portatil (prioriza temperatura y bateria).
 - [ ] **Exportar e importar** la seleccion de tweaks para replicarla en otro PC.
-- [ ] Interfaz y guias en **ingles**, con los textos ya separados en `src/data`.
+- [x] Interfaz y guias en **ingles**, con selector de idioma (sale del idioma de Windows).
 
 ## Mas adelante
 

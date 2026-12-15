@@ -20,7 +20,7 @@ $stage = Join-Path $out $name
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item $stage -ItemType Directory -Force | Out-Null
 
-foreach ($item in "CS2-Tuning-Kit.ps1", "Ejecutar.cmd", "src", "README.md", "LICENSE", "CHANGELOG.md", "docs") {
+foreach ($item in "CS2-Tuning-Kit.ps1", "Ejecutar.cmd", "src", "README.md", "README.en.md", "LICENSE", "CHANGELOG.md", "docs") {
     Copy-Item (Join-Path $root $item) $stage -Recurse
 }
 
@@ -42,6 +42,10 @@ Si Windows muestra "Windows protegio tu PC", pulsa *Mas informacion* > *Ejecutar
 
 SHA256 del ZIP: ``$hash`` (tambien en ``SHA256SUMS.txt``). Para comprobarlo en PowerShell:
 ``(Get-FileHash .\$name.zip -Algorithm SHA256).Hash``
+
+*English:* download ``$name.zip``, unzip it and double-click ``Ejecutar.cmd``. If Windows shows
+"Windows protected your PC", press *More info* > *Run anyway*. The ZIP's SHA256 is the one above.
+The kit opens in English on any Windows that is not in Spanish.
 
 $($m.Groups[1].Value.Trim())
 "@

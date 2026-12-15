@@ -1,8 +1,10 @@
 # Resultados de los benchmarks
 
+**Espanol** | [English](RESULTS.en.md)
+
 Resumen de las 299 capturas de CapFrameX que vienen de
 [cs2kitchen/CS2-Optimisation-Guide-For-CS2](https://github.com/cs2kitchen/CS2-Optimisation-Guide-For-CS2)
-(carpeta `benchmarks/`). Equipo de las pruebas: Ryzen 7 9800X3D, Gigabyte X870 AORUS ELITE,
+(carpeta `benchmarks/`, ver [su aviso](../benchmarks/NOTICE.md)). Equipo de las pruebas: Ryzen 7 9800X3D, Gigabyte X870 AORUS ELITE,
 RTX 5070 Ti, 2x16 GB DDR5. **No es tu equipo**: usa esto como direccion, no como meta.
 
 Se regenera con:
