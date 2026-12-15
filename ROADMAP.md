@@ -5,7 +5,7 @@
 Lo que viene, en orden. Cada punto sale de una limitacion real de la v8 o de lo que mostraron
 los benchmarks. Propuestas nuevas: abre un issue con la plantilla "Propuesta de tweak o mejora".
 
-## v8.1: pulir lo que ya existe
+## v8.x: pulir lo que ya existe
 
 - [x] **Releases en GitHub**: un ZIP con solo el kit (sin los 3 GB de `benchmarks/`) generado por CI
       en cada tag.

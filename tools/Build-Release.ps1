@@ -23,6 +23,9 @@ New-Item $stage -ItemType Directory -Force | Out-Null
 foreach ($item in "CS2-Tuning-Kit.ps1", "Ejecutar.cmd", "src", "README.md", "README.en.md", "LICENSE", "CHANGELOG.md", "docs") {
     Copy-Item (Join-Path $root $item) $stage -Recurse
 }
+# Las capturas no van en el ZIP, pero su aviso si: el README y docs/ lo enlazan y da el credito.
+New-Item (Join-Path $stage "benchmarks") -ItemType Directory -Force | Out-Null
+Copy-Item (Join-Path $root "benchmarks\NOTICE.md") (Join-Path $stage "benchmarks")
 
 $zip = Join-Path $out "$name.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }

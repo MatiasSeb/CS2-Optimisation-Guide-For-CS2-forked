@@ -3,7 +3,7 @@
 [Espanol](README.md) | **English**
 
 [![CI](https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/actions/workflows/ci.yml/badge.svg)](https://github.com/MatiasSeb/CS2-Optimisation-Guide-For-CS2-forked/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-8.0.0-4C8DFF)
+![Version](https://img.shields.io/badge/version-8.1.0-4C8DFF)
 ![PowerShell](https://img.shields.io/badge/Windows%20PowerShell-5.1-5391FE)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 

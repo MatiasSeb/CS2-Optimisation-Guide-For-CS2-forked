@@ -11,7 +11,7 @@ del que este repo es un fork. Los nombres de las carpetas y el `readme.txt` son 
 - La licencia MIT de este repo cubre el codigo del kit, **no** esta carpeta.
 - Se conservan sin cambios para que los resultados de [docs/RESULTS.md](../docs/RESULTS.md) se
   puedan comprobar, con credito a su autor.
-- No van en el ZIP de las releases.
+- No van en el ZIP de las releases; este aviso si.
 
 Si eres el autor y quieres que se quiten o que se cite de otra forma, abre un issue.
 
@@ -26,6 +26,6 @@ which this repo is a fork of. The folder names and `readme.txt` are the original
 - This repo's MIT license covers the kit's code, **not** this folder.
 - They are kept unchanged so the results in [docs/RESULTS.en.md](../docs/RESULTS.en.md) can be
   checked, with credit to their author.
-- They are not included in the release ZIP.
+- They are not included in the release ZIP; this notice is.
 
 If you are the author and want them removed or credited differently, please open an issue.

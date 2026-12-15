@@ -5,7 +5,7 @@
 What is coming, in order. Each item comes from a real limitation of v8 or from what the benchmarks
 showed. New proposals: open an issue with the "Tweak or improvement proposal" template.
 
-## v8.1: polish what already exists
+## v8.x: polish what already exists
 
 - [x] **GitHub releases**: a ZIP with just the kit (without the 3 GB of `benchmarks/`) built by CI
       on every tag.
