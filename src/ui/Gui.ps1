@@ -12,14 +12,16 @@ $biosData = Import-PowerShellDataFile (Join-Path $PSScriptRoot "..\data\bios-che
 $KitVersion = (Import-PowerShellDataFile (Join-Path $PSScriptRoot "..\CS2TuningKit.psd1")).ModuleVersion
 
 try {
-    $reader = New-Object System.Xml.XmlNodeReader ([xml](Get-Content (Join-Path $PSScriptRoot "MainWindow.xaml") -Raw))
+    $xamlText = ConvertTo-KitXaml (Get-Content (Join-Path $PSScriptRoot "MainWindow.xaml") -Raw)
+    $reader = New-Object System.Xml.XmlNodeReader ([xml]$xamlText)
     $win = [Windows.Markup.XamlReader]::Load($reader)
 } catch {
-    [System.Windows.MessageBox]::Show("Error cargando la interfaz:`r`n`r`n$($_.Exception.Message)", "CS2 Tuning Kit") | Out-Null
+    [System.Windows.MessageBox]::Show((TF "Error cargando la interfaz:`r`n`r`n{0}" $_.Exception.Message), "CS2 Tuning Kit") | Out-Null
     exit
 }
 
 function C([string]$n) { return $win.FindName($n) }
+$script:TagMissing = T "[FALTA]"
 
 $PanelTweaks = C "PanelTweaks"
 $PanelGpu    = C "PanelGpu"
@@ -55,7 +57,7 @@ function New-TB {
           [string]$Weight = "Normal", [string]$Family = "Segoe UI",
           [double]$Top = 3, [double]$Bottom = 3, [double]$Left = 0)
     $tb = New-Object System.Windows.Controls.TextBlock
-    $tb.Text = $Text
+    $tb.Text = T $Text
     $tb.TextWrapping = "Wrap"
     $tb.Foreground = Br $Color
     $tb.FontSize = $Size
@@ -88,7 +90,7 @@ function Render-Guide {
     param($Panel, $Blocks)
     foreach ($raw in $Blocks) {
         if (-not (Test-HardwareTag $hw $raw.When)) { continue }
-        $b = @{ T = $raw.T; X = (Expand-HardwareText $raw.X $hw) }
+        $b = @{ T = $raw.T; X = (Expand-HardwareText (T $raw.X) $hw) }
         switch ($b.T) {
             "h1"  { $Panel.Children.Add((New-TB -Text $b.X -Color "#FFFFFF" -Size 21 -Weight "SemiBold" -Top 4 -Bottom 10)) | Out-Null }
             "h2"  { $Panel.Children.Add((New-TB -Text $b.X -Color "#4C8DFF" -Size 15 -Weight "SemiBold" -Top 20 -Bottom 6)) | Out-Null }
@@ -136,16 +138,16 @@ function Render-Lines {
             continue
         }
         $color = "#C3CAD6"
-        if ($l -like "`[OK`]*")    { $color = "#7FE0A8" }
-        if ($l -like "`[FALTA`]*") { $color = "#FFAFA6" }
-        if ($l -like "`[!`]*")     { $color = "#F0D08A" }
-        if ($l -like "`[?`]*")     { $color = "#F0D08A" }
+        if ($l.StartsWith("[OK]"))                                   { $color = "#7FE0A8" }
+        if ($l.StartsWith("[FALTA]") -or $l.StartsWith($script:TagMissing)) { $color = "#FFAFA6" }
+        if ($l.StartsWith("[!]") -or $l.StartsWith("[?]"))            { $color = "#F0D08A" }
         $Panel.Children.Add((New-TB -Text $l -Color $color -Size 12 -Family "Consolas" -Top 1 -Bottom 1 -Left 4)) | Out-Null
     }
 }
 
 function Write-Log {
     param([string]$msg)
+    $msg = T $msg
     Write-KitLog $msg.Trim()
     $ts = Get-Date -Format "HH:mm:ss"
     $TxtLog.Text += "[$ts] $msg`r`n"
@@ -257,7 +259,7 @@ function Invoke-Detect {
         }
         if (-not $Quiet) { Write-Log "  [$($st.Label)] $($tc.Data.Name)" }
     }
-    $TxtSummary.Text = "$nOk aplicados  /  $($nPar + $nOth) a revisar  /  $nNo sin aplicar"
+    $TxtSummary.Text = T "$nOk aplicados  /  $($nPar + $nOth) a revisar  /  $nNo sin aplicar"
     if (-not $Quiet) {
         Write-Log "Resumen: $nOk aplicados, $nPar parciales, $nOth con otro valor, $nNo sin aplicar, $nNa no disponibles."
         Write-Log "Los toggles reflejan tu sistema. Enciende los que quieras aplicar y pulsa 'Aplicar activados'."
@@ -272,16 +274,18 @@ $script:ChkControls = @()
 
 foreach ($g in $biosData.Groups) {
     if (-not (Test-HardwareTag $hw $g.When)) { continue }
-    $PanelCheck.Children.Add((New-TB -Text (Expand-HardwareText $g.Name $hw) -Color "#4C8DFF" -Size 13.5 -Weight "SemiBold" -Top 16 -Bottom 6)) | Out-Null
+    $PanelCheck.Children.Add((New-TB -Text (Expand-HardwareText (T $g.Name) $hw) -Color "#4C8DFF" -Size 13.5 -Weight "SemiBold" -Top 16 -Bottom 6)) | Out-Null
     foreach ($entry in $g.Items) {
         # Un item es texto, o @{ X = "texto"; When = "amd" } si depende del hardware.
         if ($entry -is [hashtable]) {
             if (-not (Test-HardwareTag $hw $entry.When)) { continue }
-            $item = Expand-HardwareText $entry.X $hw
-        } else { $item = Expand-HardwareText $entry $hw }
+            $text = $entry.X
+        } else { $text = $entry }
         $cb = New-Object System.Windows.Controls.CheckBox
         $cb.Style = $win.FindResource("Chk")
-        $cb.Content = $item
+        # El estado se guarda con el texto en espanol, asi no se pierde al cambiar de idioma.
+        $cb.Tag = Expand-HardwareText $text $hw
+        $cb.Content = Expand-HardwareText (T $text) $hw
         $cb.Margin = New-Object System.Windows.Thickness(10,3,0,3)
         $PanelCheck.Children.Add($cb) | Out-Null
         $script:ChkControls += $cb
@@ -292,7 +296,7 @@ function Update-Progress {
     $total = $script:ChkControls.Count
     $done = @($script:ChkControls | Where-Object { $_.IsChecked }).Count
     $pct = if ($total -gt 0) { [math]::Round(100 * $done / $total) } else { 0 }
-    $TxtProgress.Text = "$done de $total completados  ($pct%)"
+    $TxtProgress.Text = T "$done de $total completados  ($pct%)"
 }
 
 foreach ($cb in $script:ChkControls) {
@@ -302,7 +306,7 @@ foreach ($cb in $script:ChkControls) {
 
 function Save-Checklist {
     $state = @{}
-    foreach ($cb in $script:ChkControls) { $state[[string]$cb.Content] = [bool]$cb.IsChecked }
+    foreach ($cb in $script:ChkControls) { $state[[string]$cb.Tag] = [bool]$cb.IsChecked }
     $state | ConvertTo-Json | Set-Content -Path (Get-KitPath Checklist) -Encoding UTF8
 }
 
@@ -311,7 +315,7 @@ function Load-Checklist {
     try {
         $state = Get-Content (Get-KitPath Checklist) -Raw | ConvertFrom-Json
         foreach ($cb in $script:ChkControls) {
-            $k = [string]$cb.Content
+            $k = [string]$cb.Tag
             if ($state.PSObject.Properties.Name -contains $k) { $cb.IsChecked = [bool]$state.$k }
         }
     } catch { }
@@ -365,6 +369,24 @@ foreach ($navName in $pages.Keys) {
 }
 
 # ===========================================================================
+# Idioma: se guarda y la ventana se vuelve a abrir en el idioma nuevo
+# ===========================================================================
+$script:KitEntry = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "..\..\CS2-Tuning-Kit.ps1"))
+(C "LangEs").IsChecked = ((Get-KitLanguage) -eq "es")
+(C "LangEn").IsChecked = ((Get-KitLanguage) -eq "en")
+function Switch-KitLanguage([string]$Lang) {
+    if ($Lang -eq (Get-KitLanguage)) { return }
+    Set-KitLanguage $Lang -Save
+    Write-KitLog "Idioma: $Lang"
+    if ($GuiSmokeTest) { return }
+    # La ventana ya corre como administrador: la nueva hereda los permisos sin pedir UAC otra vez.
+    Start-Process -FilePath "powershell.exe" -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$script:KitEntry`""
+    $win.Close()
+}
+(C "LangEs").Add_Checked({ Switch-KitLanguage "es" })
+(C "LangEn").Add_Checked({ Switch-KitLanguage "en" })
+
+# ===========================================================================
 # Busqueda
 # ===========================================================================
 function Update-Filter {
@@ -412,14 +434,14 @@ $TxtSearch.Add_TextChanged({ Update-Filter })
 
 (C "BtnReport").Add_Click({
     try {
-        $f = Join-Path ([Environment]::GetFolderPath("Desktop")) ("CS2-TuningKit-reporte-" + (Get-Date -Format "yyyyMMdd-HHmm") + ".txt")
+        $f = Join-Path ([Environment]::GetFolderPath("Desktop")) ((T "CS2-TuningKit-reporte-") + (Get-Date -Format "yyyyMMdd-HHmm") + ".txt")
         $sb = New-Object System.Text.StringBuilder
-        [void]$sb.AppendLine("CS2 Tuning Kit - reporte")
+        [void]$sb.AppendLine((T "CS2 Tuning Kit - reporte"))
         [void]$sb.AppendLine((Get-Date -Format "yyyy-MM-dd HH:mm:ss"))
         [void]$sb.AppendLine("")
         foreach ($l in (Get-FaceitStatus)) { [void]$sb.AppendLine($l) }
         [void]$sb.AppendLine("")
-        [void]$sb.AppendLine("=== AJUSTES DE WINDOWS ===")
+        [void]$sb.AppendLine((T "=== AJUSTES DE WINDOWS ==="))
         foreach ($tc in $script:TweakControls) {
             $st = $tc.State
             if ($null -eq $st) { $st = New-State "na" "sin detectar" }
@@ -430,10 +452,10 @@ $TxtSearch.Add_TextChanged({ Update-Filter })
         [void]$sb.AppendLine("=== WINDOWS DEFENDER ===")
         foreach ($l in (Get-DefenderInfo)) { [void]$sb.AppendLine($l) }
         [void]$sb.AppendLine("")
-        [void]$sb.AppendLine("=== STEAM Y CS2 ===")
+        [void]$sb.AppendLine((T "=== STEAM Y CS2 ==="))
         foreach ($l in (Get-CS2Info)) { [void]$sb.AppendLine($l) }
         [void]$sb.AppendLine("")
-        [void]$sb.AppendLine("=== CHECKLIST BIOS ===")
+        [void]$sb.AppendLine((T "=== CHECKLIST BIOS ==="))
         foreach ($cb in $script:ChkControls) {
             $m = if ($cb.IsChecked) { "[x]" } else { "[ ]" }
             [void]$sb.AppendLine("$m $($cb.Content)")
@@ -460,15 +482,14 @@ $TxtSearch.Add_TextChanged({ Update-Filter })
 
 function Confirm-TweakAction {
     <# Lista lo que se va a cambiar y pide confirmacion. Devuelve $true si el usuario acepta. #>
-    param([object[]]$Controls, [string]$Verb, [string]$Extra = "")
+    param([object[]]$Controls, [string]$Header, [string]$Extra = "")
     $nl = [Environment]::NewLine
     $lines = @($Controls | ForEach-Object {
-        $st = if ($_.State) { " (hoy: $($_.State.Label))" } else { "" }
-        "  - $($_.Data.Name)$st"
+        if ($_.State) { TF "  - {0} (hoy: {1})" $_.Data.Name $_.State.Label } else { "  - $($_.Data.Name)" }
     })
-    $msg = "Se van a $Verb $($Controls.Count) ajuste(s):$nl$nl$($lines -join $nl)"
-    if ($Extra) { $msg += "$nl$nl$Extra" }
-    $msg += "$nl$nl" + "Continuar?"
+    $msg = (TF $Header $Controls.Count) + "$nl$nl$($lines -join $nl)"
+    if ($Extra) { $msg += "$nl$nl" + (T $Extra) }
+    $msg += "$nl$nl" + (T "Continuar?")
     $r = [System.Windows.MessageBox]::Show($msg, "CS2 Tuning Kit", [System.Windows.MessageBoxButton]::YesNo, [System.Windows.MessageBoxImage]::Question)
     return ($r -eq [System.Windows.MessageBoxResult]::Yes)
 }
@@ -476,9 +497,9 @@ function Confirm-TweakAction {
 (C "BtnApply").Add_Click({
     $sel = @($script:TweakControls | Where-Object { $_.Check.IsChecked })
     if ($sel.Count -eq 0) { Write-Log "No hay nada activado."; return }
-    $extra = "Cada valor original se guarda antes de cambiarlo y se puede deshacer con 'Revertir activados' o 'Restaurar todo'."
-    if (-not $script:RestorePointDone) { $extra += " Si es la primera vez, conviene crear antes un punto de restauracion." }
-    if (-not (Confirm-TweakAction $sel "aplicar" $extra)) { Write-Log "Cancelado. No se cambio nada."; return }
+    $extra = T "Cada valor original se guarda antes de cambiarlo y se puede deshacer con 'Revertir activados' o 'Restaurar todo'."
+    if (-not $script:RestorePointDone) { $extra += " " + (T "Si es la primera vez, conviene crear antes un punto de restauracion.") }
+    if (-not (Confirm-TweakAction $sel "Se van a aplicar {0} ajuste(s):" $extra)) { Write-Log "Cancelado. No se cambio nada."; return }
     $errors = @()
     foreach ($tc in $sel) {
         Write-Log "Aplicando: $($tc.Data.Name)"
@@ -495,7 +516,7 @@ function Confirm-TweakAction {
     $sel = @($script:TweakControls | Where-Object { $_.Check.IsChecked })
     if ($sel.Count -eq 0) { Write-Log "No hay nada activado."; return }
     $extra = "Los que tengan respaldo vuelven a tu valor original; los demas, al valor por defecto de Windows."
-    if (-not (Confirm-TweakAction $sel "revertir" $extra)) { Write-Log "Cancelado. No se cambio nada."; return }
+    if (-not (Confirm-TweakAction $sel "Se van a revertir {0} ajuste(s):" $extra)) { Write-Log "Cancelado. No se cambio nada."; return }
     $errors = @()
     foreach ($tc in $sel) {
         Write-Log "Revirtiendo: $($tc.Data.Name)"
@@ -526,8 +547,8 @@ function Confirm-TweakAction {
     $ids = @(Get-JournaledIds)
     if ($ids.Count -eq 0) { Write-Log "No hay nada respaldado: este kit no ha cambiado nada todavia (o ya se restauro)."; return }
     $r = [System.Windows.MessageBox]::Show(
-        "Se van a restaurar los valores originales de: $($ids -join ', ')." + [Environment]::NewLine + [Environment]::NewLine + "Continuar?",
-        "Restaurar todo", [System.Windows.MessageBoxButton]::YesNo, [System.Windows.MessageBoxImage]::Question)
+        (TF "Se van a restaurar los valores originales de: {0}." ($ids -join ', ')) + [Environment]::NewLine + [Environment]::NewLine + (T "Continuar?"),
+        (T "Restaurar todo"), [System.Windows.MessageBoxButton]::YesNo, [System.Windows.MessageBoxImage]::Question)
     if ($r -ne [System.Windows.MessageBoxResult]::Yes) { return }
     try { $done = Restore-AllTweaks; Write-Log "Restaurado a tus valores originales: $($done -join ', ')." }
     catch { Write-Log "   ERROR: $($_.Exception.Message). Lo que no se pudo restaurar sigue en el respaldo." }
@@ -539,7 +560,7 @@ function Confirm-TweakAction {
 
 (C "BtnSaveChk").Add_Click({
     Save-Checklist
-    [System.Windows.MessageBox]::Show("Checklist guardado en:`r`n$(Get-KitPath Checklist)", "CS2 Tuning Kit") | Out-Null
+    [System.Windows.MessageBox]::Show((TF "Checklist guardado en:`r`n{0}" (Get-KitPath Checklist)), "CS2 Tuning Kit") | Out-Null
 })
 
 (C "BtnResetChk").Add_Click({
@@ -560,15 +581,15 @@ function Update-SecPage {
     Render-Lines $PanelSec $lines
 
     $faltan = 0
-    foreach ($l in $lines) { if ($l.StartsWith("[FALTA]")) { $faltan++ } }
+    foreach ($l in $lines) { if ($l.StartsWith("[FALTA]") -or $l.StartsWith($script:TagMissing)) { $faltan++ } }
     $tf = C "TxtFaceit"
     $bf = C "BdFaceit"
     if ($faltan -eq 0) {
-        $tf.Text = "FACEIT: todo en verde"
+        $tf.Text = T "FACEIT: todo en verde"
         $tf.Foreground = Br "#8FE3B4"
         $bf.Background = Br "#152318"
     } else {
-        $tf.Text = "FACEIT: $faltan punto(s) pendientes"
+        $tf.Text = T "FACEIT: $faltan punto(s) pendientes"
         $tf.Foreground = Br "#FFAFA6"
         $bf.Background = Br "#261616"
     }
@@ -684,11 +705,11 @@ function Update-CS2Page {
 
 (C "BtnDefOff").Add_Click({
     $r = [System.Windows.MessageBox]::Show(
-        "Vas a apagar la proteccion en tiempo real de Windows Defender y va a quedar apagada hasta que la reactives." + [Environment]::NewLine + [Environment]::NewLine +
-        "Defender aparece entre las caracteristicas de seguridad que recomienda FACEIT Anti-cheat." + [Environment]::NewLine + [Environment]::NewLine +
-        "Antes de esto deberias haber probado las exclusiones (escalon 1), que dan casi el mismo resultado sin riesgo." + [Environment]::NewLine + [Environment]::NewLine +
-        "Continuar bajo tu propio riesgo?",
-        "Apagar Windows Defender",
+        (T "Vas a apagar la proteccion en tiempo real de Windows Defender y va a quedar apagada hasta que la reactives.") + [Environment]::NewLine + [Environment]::NewLine +
+        (T "Defender aparece entre las caracteristicas de seguridad que recomienda FACEIT Anti-cheat.") + [Environment]::NewLine + [Environment]::NewLine +
+        (T "Antes de esto deberias haber probado las exclusiones (escalon 1), que dan casi el mismo resultado sin riesgo.") + [Environment]::NewLine + [Environment]::NewLine +
+        (T "Continuar bajo tu propio riesgo?"),
+        (T "Apagar Windows Defender"),
         [System.Windows.MessageBoxButton]::YesNo,
         [System.Windows.MessageBoxImage]::Warning)
     if ($r -ne [System.Windows.MessageBoxResult]::Yes) { Write-Log "Cancelado. Defender sigue activo."; return }
@@ -735,7 +756,7 @@ try {
     $gpus = @(Get-CimInstance Win32_VideoController)
     $ded = $gpus | Where-Object { $_.Name -match "NVIDIA|GeForce|RTX|Radeon RX" } | Select-Object -First 1
     if ($ded) { (C "TxtGpu").Text = $ded.Name }
-    elseif ($gpus.Count -gt 0) { (C "TxtGpu").Text = "$($gpus[0].Name)  (no detecte GPU dedicada)" }
+    elseif ($gpus.Count -gt 0) { (C "TxtGpu").Text = T "$($gpus[0].Name)  (no detecte GPU dedicada)" }
 } catch { }
 try {
     $mods = @(Get-CimInstance Win32_PhysicalMemory)

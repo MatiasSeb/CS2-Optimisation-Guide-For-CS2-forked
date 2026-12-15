@@ -144,7 +144,7 @@ function Invoke-CS2AffinityShortcut {
 function New-SystemRestorePoint {
     try {
         Enable-ComputerRestore -Drive "C:\" -ErrorAction SilentlyContinue
-        Checkpoint-Computer -Description "Antes de CS2 Tuning Kit" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
+        Checkpoint-Computer -Description (T "Antes de CS2 Tuning Kit") -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
         return $true
     } catch { return $_.Exception.Message }
 }
@@ -556,7 +556,9 @@ function Get-TweakCatalog {
     foreach ($t in $script:Tweaks) {
         $reason = if ($script:TweakFit.ContainsKey($t.Id)) { & $script:TweakFit[$t.Id] $Hardware } else { $null }
         $o = [pscustomobject]$t
-        $o | Add-Member -NotePropertyMembers @{ FitReason = $reason; Recommended = (($script:Recommended -contains $t.Id) -and -not $reason) }
+        $o.Name = T $t.Name
+        $o.Desc = T $t.Desc
+        $o | Add-Member -NotePropertyMembers @{ FitReason = (T $reason); Recommended = (($script:Recommended -contains $t.Id) -and -not $reason) }
         $o
     }
 }

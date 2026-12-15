@@ -58,7 +58,7 @@ function New-State {
         "skip"    { "NO APLICA" }
         default   { "NO DISPONIBLE" }
     }
-    return [pscustomobject]@{ Code = $Code; Label = $label; Detail = $Detail }
+    return [pscustomobject]@{ Code = $Code; Label = (T $label); Detail = (T $Detail) }
 }
 
 # ---------------------------------------------------------------------------

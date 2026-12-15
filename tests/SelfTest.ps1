@@ -9,6 +9,8 @@ $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot
 Import-Module (Join-Path $root "src\CS2TuningKit.psd1") -Force
 $mod = Get-Module CS2TuningKit
+# Las pruebas comparan textos en espanol; el ingles tiene su propia seccion al final.
+Set-KitLanguage es
 
 $script:fails = 0
 function Assert-Equal($Actual, $Expected, [string]$What) {
@@ -146,6 +148,71 @@ $ErrorActionPreference = "Stop"
 Assert-Equal ($null -ne $GuiSmokeTest.Window) $true "la ventana WPF se construye"
 Assert-Equal ($GuiSmokeTest.Log -match "Hardware detectado") $true "el log de inicio muestra el hardware"
 Assert-Equal ($script:TweakControls.Count) (@(Get-TweakCatalog).Count) "una tarjeta por tweak"
+
+Write-Host "Idioma ingles"
+Set-KitLanguage en
+Assert-Equal (Get-KitLanguage) "en" "cambia el idioma de la sesion"
+Assert-Equal (T "Aplicar activados") "Apply selected" "texto exacto"
+Assert-Equal (T "[FALTA] Secure Boot DESACTIVADO -> activalo en BIOS (UEFI/GPT, sin CSM)") "[MISSING] Secure Boot DISABLED -> enable it in the BIOS (UEFI/GPT, no CSM)" "etiqueta inicial y texto"
+Assert-Equal (T "        Cuenta 12345:") "        Account 12345:" "sangria y patron con hueco"
+Assert-Equal (T "Restaurado: Plan de energia: Maximo rendimiento") "Restored: Power plan: Ultimate Performance" "lo que cae en el hueco tambien se traduce"
+Assert-Equal (T "== Estado actual de Defender ==") "== Current Defender status ==" "titulo de seccion"
+Assert-Equal (T "Game Mode activo. AutoGameModeEnabled=no definida (Windows lo trata como activo)  AllowAutoGameMode=no definida") "Game Mode on. AutoGameModeEnabled=not set (Windows treats it as on)  AllowAutoGameMode=not set" "detalle Clave=valor"
+Assert-Equal (TF "[OK]    {0} aplicado" "power") "[OK]    power applied" "plantilla con valor"
+Assert-Equal (TF "{0} de {1} completados  ({2}%)" 3 10 30) "3 of 10 done  (30%)" "plantilla con varios valores"
+Assert-Equal (T "texto sin traduccion") "texto sin traduccion" "sin traduccion queda igual"
+$hwT = Get-HardwareFacts -CpuName "AMD Ryzen 5 7600" -Cores 6 -Threads 12 -GpuNames @("AMD Radeon RX 7800 XT") -RamType 34 -RamSpeed 4800 -RefreshRate 165 -IsLaptop $true
+Assert-Equal (Expand-HardwareText (T "2. Memoria ({RAM})") $hwT) "2. Memory (DDR5 at 4800 MT/s)" "guia traducida y luego con el hardware"
+Assert-Equal (@(Get-TweakCatalog -Hardware $hwT | Where-Object { $_.Id -eq "power" })[0].Name) "Power plan: Ultimate Performance" "catalogo de tweaks en ingles"
+
+$pairs = @(Get-KitTranslationPairs -Lang en)
+$ph = '\{(\d|[A-Z]+)\}'
+$badPh = @($pairs | Where-Object {
+    (@([regex]::Matches($_.Es, $ph) | ForEach-Object Value | Sort-Object) -join ",") -cne (@([regex]::Matches($_.To, $ph) | ForEach-Object Value | Sort-Object) -join ",")
+} | ForEach-Object { $_.Es })
+Assert-Equal ($badPh -join " | ") "" "cada traduccion conserva los huecos {0} y {CPU}"
+$emptyTo = @($pairs | Where-Object { -not $_.To } | ForEach-Object { $_.Es })
+Assert-Equal ($emptyTo -join " | ") "" "ninguna traduccion vacia"
+foreach ($f in Get-ChildItem (Join-Path $root "src\data") -Filter "i18n.*.psd1") {
+    Assert-Equal (@([IO.File]::ReadAllBytes($f.FullName) | Where-Object { $_ -gt 127 }).Count) 0 "$($f.Name) es solo ASCII"
+}
+
+# Todo texto de las guias y del checklist que esta en espanol debe tener traduccion.
+$guideTexts = @($guides.Values | ForEach-Object { $_ } | ForEach-Object { $_.X }) +
+    @($bios.Groups | ForEach-Object { $_.Name; $_.Items | ForEach-Object { if ($_ -is [hashtable]) { $_.X } else { $_ } } })
+$untranslated = @($guideTexts | Where-Object { (Test-KitTextIsSpanish $_) -and ((T $_) -ceq $_.Replace("`r`n", "`n")) } |
+    ForEach-Object { $_.Split("`n")[0] })
+Assert-Equal ($untranslated -join " | ") "" "toda guia y punto del checklist tiene traduccion"
+
+# La ventana en ingles no debe mostrar textos en espanol.
+$GuiSmokeTest = @{}
+$ErrorActionPreference = "Continue"
+. (Join-Path $root "src\ui\Gui.ps1")
+$ErrorActionPreference = "Stop"
+Assert-Equal ($null -ne $GuiSmokeTest.Window) $true "la ventana en ingles se construye"
+Assert-Equal ($GuiSmokeTest.Log -match "Detected hardware") $true "el log de inicio sale en ingles"
+Assert-Equal ((C "LangEn").IsChecked) $true "el selector marca English"
+$shown = New-Object System.Collections.Generic.List[string]
+function Get-ShownText($node) {
+    if ($node -is [string]) { $shown.Add($node); return }
+    if ($node -isnot [System.Windows.DependencyObject]) { return }
+    if ($node -is [System.Windows.Window]) { $shown.Add($node.Title) }
+    if ($node -is [System.Windows.Controls.TextBlock]) { $shown.Add($node.Text) }
+    if ($node -is [System.Windows.FrameworkElement] -and $node.ToolTip -is [string]) { $shown.Add($node.ToolTip) }
+    if ($node -is [System.Windows.Controls.HeaderedContentControl] -and $node.Header -is [string]) { $shown.Add($node.Header) }
+    foreach ($ch in [System.Windows.LogicalTreeHelper]::GetChildren($node)) { Get-ShownText $ch }
+}
+Get-ShownText $GuiSmokeTest.Window
+foreach ($l in ($GuiSmokeTest.Log -split "`r?`n")) { $shown.Add($l) }
+$spanish = @($shown | Where-Object { $_ -and (Test-KitTextIsSpanish $_) } | ForEach-Object { $_.Split("`n")[0].Trim() } | Select-Object -Unique)
+foreach ($s in $spanish) { Write-Host "        en espanol: $s" -ForegroundColor Yellow }
+Assert-Equal $spanish.Count 0 "la ventana en ingles no muestra textos en espanol"
+
+# El checklist se guarda con el texto en espanol: cambiar de idioma no pierde lo marcado.
+$cb = @($script:ChkControls)[0]
+Assert-Equal ($cb.Content -cne $cb.Tag) $true "checklist: se muestra traducido"
+Assert-Equal (Test-KitTextIsSpanish ([string]$cb.Tag)) $true "checklist: se guarda con la clave en espanol"
+Set-KitLanguage es
 
 foreach ($f in Get-ChildItem $root -Recurse -Include *.ps1, *.psm1, *.psd1) {
     $errs = $null

@@ -149,7 +149,7 @@ function Get-RecommendedLaunchOptions {
 function Expand-HardwareText {
     <# Reemplaza {CPU} {GPU} {HZ} {RAM} en los textos de las guias. #>
     param([string]$Text, $Profile)
-    $ram = if ($Profile.Ddr) { "DDR$($Profile.Ddr) a $($Profile.RamSpeed) MT/s" } else { "$($Profile.RamSpeed) MT/s" }
+    $ram = if ($Profile.Ddr) { T "DDR$($Profile.Ddr) a $($Profile.RamSpeed) MT/s" } else { "$($Profile.RamSpeed) MT/s" }
     $hz  = if ($Profile.RefreshRate) { "$($Profile.RefreshRate)" } else { "?" }
     return $Text.Replace("{CPU}", $Profile.CpuName).Replace("{GPU}", $Profile.GpuName).Replace("{HZ}", $hz).Replace("{RAM}", $ram).Replace("{CAP}", [string]([math]::Max(0, $Profile.RefreshRate - 3)))
 }

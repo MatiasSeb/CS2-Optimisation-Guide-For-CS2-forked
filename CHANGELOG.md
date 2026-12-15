@@ -17,6 +17,10 @@
 - Un servicio que no existe en tu Windows (por ejemplo DiagTrack en LTSC) ya no da error al aplicar.
 
 ### Nuevo
+- Interfaz en ingles. El idioma sale del de Windows (espanol si Windows esta en espanol, ingles en
+  cualquier otro) y se cambia con el selector Espanol / English de la barra lateral, que queda
+  guardado. En consola: `-Lang es` o `-Lang en`. El checklist de BIOS conserva lo marcado al
+  cambiar de idioma.
 - Aplicar y Revertir muestran la lista de cambios y piden confirmacion; al final dicen cuantos
   salieron bien y cuales fallaron.
 - La release trae el SHA256 del ZIP (`SHA256SUMS.txt` y en las notas).

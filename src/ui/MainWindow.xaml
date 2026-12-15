@@ -253,6 +253,10 @@
         <StackPanel DockPanel.Dock="Top" Margin="20,22,20,18">
           <TextBlock Text="CS2 TUNING KIT" Foreground="#E6E9EF" FontSize="15" FontWeight="Bold"/>
           <TextBlock Text="perfil FACEIT Ready" Foreground="#4C8DFF" FontSize="11" Margin="0,3,0,0"/>
+          <StackPanel Orientation="Horizontal" Margin="0,12,0,0" ToolTip="Idioma / Language">
+            <RadioButton x:Name="LangEs" Style="{StaticResource Chip}" GroupName="lang" Content="Espa&#241;ol"/>
+            <RadioButton x:Name="LangEn" Style="{StaticResource Chip}" GroupName="lang" Content="English"/>
+          </StackPanel>
         </StackPanel>
 
         <Border DockPanel.Dock="Bottom" Background="#161A21" CornerRadius="8"
