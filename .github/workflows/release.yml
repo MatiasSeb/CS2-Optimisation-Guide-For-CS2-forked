@@ -24,6 +24,7 @@ jobs:
             README.en.md
             LICENSE
             CHANGELOG.md
+            benchmarks/NOTICE.md
           sparse-checkout-cone-mode: false
 
       - name: Pruebas

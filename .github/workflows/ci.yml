@@ -21,6 +21,7 @@ jobs:
             README.en.md
             LICENSE
             CHANGELOG.md
+            benchmarks/NOTICE.md
           sparse-checkout-cone-mode: false
 
       - name: Pruebas
@@ -41,3 +42,8 @@ jobs:
           $env:GITHUB_REF_NAME = $null
           .\tools\Build-Release.ps1
           Get-Content dist\SHA256SUMS.txt
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $z = [IO.Compression.ZipFile]::OpenRead((Get-ChildItem dist\*.zip).FullName)
+          $names = @($z.Entries | ForEach-Object { $_.FullName }); $z.Dispose()
+          if (-not ($names -match 'benchmarks[\\/]NOTICE\.md$')) { throw "Falta benchmarks/NOTICE.md en el ZIP" }
+          if ($names -match '\.(csv|json|cx)$') { throw "El ZIP trae capturas de benchmarks/" }

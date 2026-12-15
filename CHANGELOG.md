@@ -3,7 +3,7 @@
 Cada version tiene sus notas en espanol y debajo, desplegable, en ingles.
 Each version has its notes in Spanish and, below them, a collapsible English version.
 
-## Sin publicar
+## 8.1.0
 
 ### Seguridad
 - El acceso directo "Jugar CS2 (sin Defender)" corre como administrador un script que estaba en
@@ -27,7 +27,7 @@ Each version has its notes in Spanish and, below them, a collapsible English ver
 - README, resultados, roadmap y guia para contribuir en ingles; politica de seguridad, changelog
   y plantillas de issues y PR bilingues.
 - `benchmarks/NOTICE.md` deja claro que las capturas son de cs2kitchen y no estan bajo la
-  licencia MIT del kit.
+  licencia MIT del kit. Las capturas siguen fuera del ZIP, pero el aviso va dentro.
 - Aplicar y Revertir muestran la lista de cambios y piden confirmacion; al final dicen cuantos
   salieron bien y cuales fallaron.
 - La release trae el SHA256 del ZIP (`SHA256SUMS.txt` y en las notas).
@@ -57,7 +57,7 @@ Each version has its notes in Spanish and, below them, a collapsible English ver
 - English README, results, roadmap and contributing guide; bilingual security policy, changelog
   and issue and PR templates.
 - `benchmarks/NOTICE.md` makes clear that the captures are by cs2kitchen and are not under the
-  kit's MIT license.
+  kit's MIT license. The captures are still left out of the ZIP, but the notice goes in it.
 - Apply and Revert show the list of changes and ask for confirmation; at the end they say how many
   succeeded and which ones failed.
 - The release includes the ZIP's SHA256 (`SHA256SUMS.txt` and in the notes).
